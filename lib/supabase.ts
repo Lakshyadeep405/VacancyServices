@@ -3,23 +3,29 @@ import { createBrowserClient, createServerClient, type CookieOptions } from "@su
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-if (!supabaseUrl || !supabaseAnonKey) {
-  throw new Error("Missing required Supabase environment variables");
+function checkEnv() {
+  if (!supabaseUrl || !supabaseAnonKey) {
+    // Only throw in a non-build environment or when strictly needed
+    if (process.env.NODE_ENV === 'production' && typeof window !== 'undefined') {
+       throw new Error("Missing required Supabase environment variables");
+    }
+  }
 }
 
 /**
  * ✅ Client-side (use in 'use client' components)
- * No server-specific imports here to avoid bundling errors.
  */
-export const createClientComponentClient = () =>
-  createBrowserClient(supabaseUrl!, supabaseAnonKey!);
+export const createClientComponentClient = () => {
+  checkEnv();
+  return createBrowserClient(supabaseUrl!, supabaseAnonKey!);
+};
 
 /**
  * ✅ Server Components / Actions 
- * Caller must provide the cookie store (e.g. from cookies() in next/headers)
  */
-export const createServerComponentClient = (cookieStore: any) =>
-  createServerClient(supabaseUrl!, supabaseAnonKey!, {
+export const createServerComponentClient = (cookieStore: any) => {
+  checkEnv();
+  return createServerClient(supabaseUrl!, supabaseAnonKey!, {
     cookies: {
       get(name: string) {
         return cookieStore.get(name)?.value;
@@ -40,12 +46,13 @@ export const createServerComponentClient = (cookieStore: any) =>
       },
     },
   });
+};
 
 /**
  * ✅ Middleware
- * Specifically handles the request/response cookie sync for middleware.ts
  */
 export function createMiddlewareSupabaseClient(request: any, response: any) {
+  checkEnv();
   return createServerClient(supabaseUrl!, supabaseAnonKey!, {
     cookies: {
       get(name: string) {
