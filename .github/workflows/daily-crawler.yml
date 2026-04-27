@@ -29,10 +29,8 @@ jobs:
 
       - name: Install Playwright Browsers (if required)
         run: |
-          # If your crawler uses playwright or selenium, you might need to install browsers.
-          # Uncomment the line below if you use playwright:
-          # playwright install chromium
-          echo "Skipping playwright install..."
+          playwright install chromium
+          # echo "Skipping playwright install..."
 
       - name: Run Crawler
         env:
@@ -41,5 +39,6 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          JSEARCH_API_KEY: ${{ secrets.JSEARCH_API_KEY }}
           # Add any other required variables from your crawler/.env file here
         run: python main.py
