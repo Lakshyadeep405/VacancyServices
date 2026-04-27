@@ -94,12 +94,12 @@ export default async function Home() {
       <section className="border-y border-slate-200 bg-white py-12">
         <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-3 gap-8 text-center divide-y md:divide-y-0 md:divide-x divide-slate-200">
           <div className="pt-8 md:pt-0">
-            <p className="text-4xl font-extrabold text-navy mb-2">10,000+</p>
-            <p className="text-sm font-semibold text-slate-500 uppercase tracking-widest">Active Jobs</p>
+            <p className="text-4xl font-extrabold text-navy mb-2">5,000+</p>
+            <p className="text-sm font-semibold text-slate-500 uppercase tracking-widest">Fresh Jobs Daily</p>
           </div>
           <div className="pt-8 md:pt-0">
-            <p className="text-4xl font-extrabold text-navy mb-2">500+</p>
-            <p className="text-sm font-semibold text-slate-500 uppercase tracking-widest">Companies</p>
+            <p className="text-4xl font-extrabold text-navy mb-2">All Over India</p>
+            <p className="text-sm font-semibold text-slate-500 uppercase tracking-widest">Jobs & Internships</p>
           </div>
           <div className="pt-8 md:pt-0">
             <p className="text-4xl font-extrabold text-electric mb-2">AI Match</p>

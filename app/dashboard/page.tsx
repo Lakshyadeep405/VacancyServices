@@ -115,6 +115,26 @@ export default async function CandidateDashboard() {
           </div>
         </div>
 
+        {/* Daily Job Pulse Notification */}
+        <div className="bg-white border-l-4 border-electric p-6 rounded-xl shadow-sm flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 bg-electric/10 rounded-full flex items-center justify-center text-electric">
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+            </div>
+            <div>
+              <h3 className="text-navy font-black tracking-tight">Daily Job Pulse</h3>
+              <p className="text-slate-500 text-sm font-semibold">
+                Our AI just added <span className="text-electric">5,000+ fresh jobs & internships</span> from all over India this morning!
+              </p>
+            </div>
+          </div>
+          <Link href="/jobs" className="text-xs font-black uppercase tracking-widest text-slate-400 hover:text-electric transition-colors">
+            See New Jobs →
+          </Link>
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
           
           {/* Applications list (Left) */}
