@@ -2,6 +2,7 @@
 import { usePathname } from "next/navigation";
 import Navbar from "./Navbar";
 import Sidebar from "./Sidebar";
+import Footer from "./Footer";
 
 export default function LayoutWrapper({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -14,16 +15,22 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
         <main className="flex-grow pt-16">
           {children}
         </main>
+        <Footer />
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen bg-[#F8FAFC]">
-      <Sidebar />
-      <main className="flex-1 lg:ml-[80px] w-full min-w-0">
-        {children}
-      </main>
+    <div className="flex flex-col min-h-screen bg-[#F8FAFC]">
+      <div className="flex flex-1">
+        <Sidebar />
+        <main className="flex-1 lg:ml-[80px] w-full min-w-0">
+          {children}
+        </main>
+      </div>
+      <div className="lg:ml-[80px]">
+        <Footer />
+      </div>
     </div>
   );
 }
