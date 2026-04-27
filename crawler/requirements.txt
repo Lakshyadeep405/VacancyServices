@@ -8,3 +8,4 @@ websockets>=13.0,<16
 requests>=2.31.0
 scrapling>=0.2.9
 groq>=0.5.0
+msgspec>=0.18.0
