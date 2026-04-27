@@ -1,0 +1,61 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --foreground-rgb: 0, 0, 0;
+  --background-start-rgb: 214, 219, 220;
+  --background-end-rgb: 255, 255, 255;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --foreground-rgb: 255, 255, 255;
+    --background-start-rgb: 0, 0, 0;
+    --background-end-rgb: 0, 0, 0;
+  }
+}
+
+@layer utilities {
+  .text-balance { text-wrap: balance; }
+}
+
+/* ═══════ Smooth scrolling ═══════ */
+html { scroll-behavior: smooth; }
+
+/* ═══════ Landing Page Animations ═══════ */
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-16px); }
+}
+@keyframes float-reverse {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(12px); }
+}
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes marquee {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+@keyframes spin-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.animate-float { animation: float 6s ease-in-out infinite; }
+.animate-float-slow { animation: float 8s ease-in-out infinite 1s; }
+.animate-float-fast { animation: float 4s ease-in-out infinite 0.5s; }
+.animate-float-reverse { animation: float-reverse 7s ease-in-out infinite 2s; }
+.animate-slide-up { animation: slide-up 0.8s ease-out forwards; }
+.animate-marquee { animation: marquee 25s linear infinite; }
+.animate-spin-slow { animation: spin-slow 20s linear infinite; }
+
+.sticker-shadow { box-shadow: 5px 5px 0 rgba(0,0,0,0.08); }
+.sticker-shadow:hover {
+  box-shadow: 7px 7px 0 rgba(0,0,0,0.12);
+  transform: translateY(-2px);
+  transition: all 0.2s ease;
+}

@@ -1,0 +1,431 @@
+[2026-04-21 12:11:02] WARNING: This logic is deprecated now, and have no effect; It will be removed with v0.3. Use `DynamicFetcher.configure()` instead before fetching
+[2026-04-21 12:11:12] INFO: Fetched (200) <GET https://www.naukri.com/software-developer-jobs> (referer: https://www.google.com/)
+[2026-04-21 12:11:23] INFO: Fetched (200) <GET https://www.naukri.com/software-developer-jobs-2> (referer: https://www.google.com/)
+[2026-04-21 12:11:35] INFO: Fetched (200) <GET https://www.naukri.com/software-developer-jobs-3> (referer: https://www.google.com/)
+[2026-04-21 12:11:46] INFO: Fetched (200) <GET https://www.naukri.com/web-developer-jobs> (referer: https://www.google.com/)
+[2026-04-21 12:11:58] INFO: Fetched (200) <GET https://www.naukri.com/web-developer-jobs-2> (referer: https://www.google.com/)
+[2026-04-21 12:12:08] INFO: Fetched (200) <GET https://www.naukri.com/web-developer-jobs-3> (referer: https://www.google.com/)
+[2026-04-21 12:12:20] INFO: Fetched (200) <GET https://www.naukri.com/data-analyst-jobs> (referer: https://www.google.com/)
+[2026-04-21 12:12:32] INFO: Fetched (200) <GET https://www.naukri.com/data-analyst-jobs-2> (referer: https://www.google.com/)
+[2026-04-21 12:12:43] INFO: Fetched (200) <GET https://www.naukri.com/data-analyst-jobs-3> (referer: https://www.google.com/)
+[2026-04-21 12:12:55] INFO: Fetched (200) <GET https://www.naukri.com/python-developer-jobs> (referer: https://www.google.com/)
+[2026-04-21 12:13:06] INFO: Fetched (200) <GET https://www.naukri.com/python-developer-jobs-2> (referer: https://www.google.com/)
+[2026-04-21 12:13:17] INFO: Fetched (200) <GET https://www.naukri.com/python-developer-jobs-3> (referer: https://www.google.com/)
+[2026-04-21 12:13:29] INFO: Fetched (200) <GET https://www.naukri.com/java-developer-jobs> (referer: https://www.google.com/)
+[2026-04-21 12:13:42] INFO: Fetched (200) <GET https://www.naukri.com/java-developer-jobs-2> (referer: https://www.google.com/)
+[2026-04-21 12:13:58] INFO: Fetched (200) <GET https://www.naukri.com/java-developer-jobs-3> (referer: https://www.google.com/)
+[2026-04-21 12:14:13] INFO: Fetched (200) <GET https://www.naukri.com/devops-engineer-jobs> (referer: https://www.google.com/)
+[2026-04-21 12:14:28] INFO: Fetched (200) <GET https://www.naukri.com/devops-engineer-jobs-2> (referer: https://www.google.com/)
+[2026-04-21 12:14:43] INFO: Fetched (200) <GET https://www.naukri.com/devops-engineer-jobs-3> (referer: https://www.google.com/)
+[2026-04-21 12:14:58] INFO: Fetched (200) <GET https://www.naukri.com/machine-learning-jobs> (referer: https://www.google.com/)
+[2026-04-21 12:15:10] INFO: Fetched (200) <GET https://www.naukri.com/machine-learning-jobs-2> (referer: https://www.google.com/)
+[2026-04-21 12:15:22] INFO: Fetched (200) <GET https://www.naukri.com/machine-learning-jobs-3> (referer: https://www.google.com/)
+[2026-04-21 12:15:39] INFO: Fetched (200) <GET https://www.naukri.com/android-developer-jobs> (referer: https://www.google.com/)
+[2026-04-21 12:15:56] INFO: Fetched (200) <GET https://www.naukri.com/android-developer-jobs-2> (referer: https://www.google.com/)
+[2026-04-21 12:16:10] INFO: Fetched (200) <GET https://www.naukri.com/android-developer-jobs-3> (referer: https://www.google.com/)
+[2026-04-21 12:16:26] INFO: Fetched (200) <GET https://www.naukri.com/react-developer-jobs> (referer: https://www.google.com/)
+[2026-04-21 12:16:39] INFO: Fetched (200) <GET https://www.naukri.com/react-developer-jobs-2> (referer: https://www.google.com/)
+[2026-04-21 12:16:53] INFO: Fetched (200) <GET https://www.naukri.com/react-developer-jobs-3> (referer: https://www.google.com/)
+[2026-04-21 12:17:09] INFO: Fetched (200) <GET https://www.naukri.com/project-manager-jobs> (referer: https://www.google.com/)
+[2026-04-21 12:17:24] INFO: Fetched (200) <GET https://www.naukri.com/project-manager-jobs-2> (referer: https://www.google.com/)
+[2026-04-21 12:17:37] INFO: Fetched (200) <GET https://www.naukri.com/project-manager-jobs-3> (referer: https://www.google.com/)
+[2026-04-21 12:17:58] INFO: Fetched (200) <GET https://www.naukri.com/product-manager-jobs> (referer: https://www.google.com/)
+[2026-04-21 12:18:36] INFO: Fetched (200) <GET https://www.naukri.com/product-manager-jobs-2> (referer: https://www.google.com/)
+[2026-04-21 12:19:03] WARNING: Attempt 1 failed: Page.goto: net::ERR_NETWORK_IO_SUSPENDED at https://www.naukri.com/business-development-manager-jobs
+Call log:
+  - navigating to "https://www.naukri.com/business-development-manager-jobs", waiting until "load"
+. Retrying in 1s...
+[2026-04-21 12:22:29] WARNING: Attempt 2 failed: Page.goto: Timeout 30000ms exceeded.
+Call log:
+  - navigating to "https://www.naukri.com/business-development-manager-jobs", waiting until "load"
+. Retrying in 1s...
+[2026-04-21 12:22:30] ERROR: Failed after 3 attempts: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/business-development-manager-jobs
+Call log:
+  - navigating to "https://www.naukri.com/business-development-manager-jobs", waiting until "load"
+
+[2026-04-21 12:22:32] WARNING: Attempt 1 failed: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/operations-manager-jobs
+Call log:
+  - navigating to "https://www.naukri.com/operations-manager-jobs", waiting until "load"
+. Retrying in 1s...
+[2026-04-21 12:22:33] WARNING: Attempt 2 failed: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/operations-manager-jobs
+Call log:
+  - navigating to "https://www.naukri.com/operations-manager-jobs", waiting until "load"
+. Retrying in 1s...
+[2026-04-21 12:22:34] ERROR: Failed after 3 attempts: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/operations-manager-jobs
+Call log:
+  - navigating to "https://www.naukri.com/operations-manager-jobs", waiting until "load"
+
+[2026-04-21 12:22:36] WARNING: Attempt 1 failed: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/hr-manager-jobs
+Call log:
+  - navigating to "https://www.naukri.com/hr-manager-jobs", waiting until "load"
+. Retrying in 1s...
+[2026-04-21 12:22:37] WARNING: Attempt 2 failed: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/hr-manager-jobs
+Call log:
+  - navigating to "https://www.naukri.com/hr-manager-jobs", waiting until "load"
+. Retrying in 1s...
+[2026-04-21 12:22:40] ERROR: Failed after 3 attempts: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/hr-manager-jobs
+Call log:
+  - navigating to "https://www.naukri.com/hr-manager-jobs", waiting until "load"
+
+[2026-04-21 12:22:42] WARNING: Attempt 1 failed: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/chartered-accountant-jobs
+Call log:
+  - navigating to "https://www.naukri.com/chartered-accountant-jobs", waiting until "load"
+. Retrying in 1s...
+[2026-04-21 12:22:43] WARNING: Attempt 2 failed: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/chartered-accountant-jobs
+Call log:
+  - navigating to "https://www.naukri.com/chartered-accountant-jobs", waiting until "load"
+. Retrying in 1s...
+[2026-04-21 12:22:44] ERROR: Failed after 3 attempts: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/chartered-accountant-jobs
+Call log:
+  - navigating to "https://www.naukri.com/chartered-accountant-jobs", waiting until "load"
+
+[2026-04-21 12:22:46] WARNING: Attempt 1 failed: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/financial-analyst-jobs
+Call log:
+  - navigating to "https://www.naukri.com/financial-analyst-jobs", waiting until "load"
+. Retrying in 1s...
+[2026-04-21 12:22:47] WARNING: Attempt 2 failed: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/financial-analyst-jobs
+Call log:
+  - navigating to "https://www.naukri.com/financial-analyst-jobs", waiting until "load"
+. Retrying in 1s...
+[2026-04-21 12:22:48] ERROR: Failed after 3 attempts: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/financial-analyst-jobs
+Call log:
+  - navigating to "https://www.naukri.com/financial-analyst-jobs", waiting until "load"
+
+[2026-04-21 12:22:50] WARNING: Attempt 1 failed: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/accounts-manager-jobs
+Call log:
+  - navigating to "https://www.naukri.com/accounts-manager-jobs", waiting until "load"
+. Retrying in 1s...
+[2026-04-21 12:22:51] WARNING: Attempt 2 failed: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/accounts-manager-jobs
+Call log:
+  - navigating to "https://www.naukri.com/accounts-manager-jobs", waiting until "load"
+. Retrying in 1s...
+[2026-04-21 12:22:52] ERROR: Failed after 3 attempts: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/accounts-manager-jobs
+Call log:
+  - navigating to "https://www.naukri.com/accounts-manager-jobs", waiting until "load"
+
+[2026-04-21 12:22:54] WARNING: Attempt 1 failed: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/digital-marketing-jobs
+Call log:
+  - navigating to "https://www.naukri.com/digital-marketing-jobs", waiting until "load"
+. Retrying in 1s...
+[2026-04-21 12:22:55] WARNING: Attempt 2 failed: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/digital-marketing-jobs
+Call log:
+  - navigating to "https://www.naukri.com/digital-marketing-jobs", waiting until "load"
+. Retrying in 1s...
+[2026-04-21 12:22:56] ERROR: Failed after 3 attempts: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/digital-marketing-jobs
+Call log:
+  - navigating to "https://www.naukri.com/digital-marketing-jobs", waiting until "load"
+
+[2026-04-21 12:22:58] WARNING: Attempt 1 failed: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/sales-manager-jobs
+Call log:
+  - navigating to "https://www.naukri.com/sales-manager-jobs", waiting until "load"
+. Retrying in 1s...
+[2026-04-21 12:22:59] WARNING: Attempt 2 failed: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/sales-manager-jobs
+Call log:
+  - navigating to "https://www.naukri.com/sales-manager-jobs", waiting until "load"
+. Retrying in 1s...
+[2026-04-21 12:23:00] ERROR: Failed after 3 attempts: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/sales-manager-jobs
+Call log:
+  - navigating to "https://www.naukri.com/sales-manager-jobs", waiting until "load"
+
+[2026-04-21 12:23:02] WARNING: Attempt 1 failed: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/marketing-manager-jobs
+Call log:
+  - navigating to "https://www.naukri.com/marketing-manager-jobs", waiting until "load"
+. Retrying in 1s...
+[2026-04-21 12:23:03] WARNING: Attempt 2 failed: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/marketing-manager-jobs
+Call log:
+  - navigating to "https://www.naukri.com/marketing-manager-jobs", waiting until "load"
+. Retrying in 1s...
+[2026-04-21 12:23:05] ERROR: Failed after 3 attempts: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/marketing-manager-jobs
+Call log:
+  - navigating to "https://www.naukri.com/marketing-manager-jobs", waiting until "load"
+
+[2026-04-21 12:23:06] WARNING: Attempt 1 failed: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/content-writer-jobs
+Call log:
+  - navigating to "https://www.naukri.com/content-writer-jobs", waiting until "load"
+. Retrying in 1s...
+[2026-04-21 12:23:08] WARNING: Attempt 2 failed: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/content-writer-jobs
+Call log:
+  - navigating to "https://www.naukri.com/content-writer-jobs", waiting until "load"
+. Retrying in 1s...
+[2026-04-21 12:23:09] ERROR: Failed after 3 attempts: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/content-writer-jobs
+Call log:
+  - navigating to "https://www.naukri.com/content-writer-jobs", waiting until "load"
+
+[2026-04-21 12:23:11] WARNING: Attempt 1 failed: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/mechanical-engineer-jobs
+Call log:
+  - navigating to "https://www.naukri.com/mechanical-engineer-jobs", waiting until "load"
+. Retrying in 1s...
+[2026-04-21 12:23:12] WARNING: Attempt 2 failed: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/mechanical-engineer-jobs
+Call log:
+  - navigating to "https://www.naukri.com/mechanical-engineer-jobs", waiting until "load"
+. Retrying in 1s...
+[2026-04-21 12:23:13] ERROR: Failed after 3 attempts: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/mechanical-engineer-jobs
+Call log:
+  - navigating to "https://www.naukri.com/mechanical-engineer-jobs", waiting until "load"
+
+[2026-04-21 12:38:19] WARNING: Attempt 1 failed: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/civil-engineer-jobs
+Call log:
+  - navigating to "https://www.naukri.com/civil-engineer-jobs", waiting until "load"
+. Retrying in 1s...
+[2026-04-21 12:38:20] WARNING: Attempt 2 failed: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/civil-engineer-jobs
+Call log:
+  - navigating to "https://www.naukri.com/civil-engineer-jobs", waiting until "load"
+. Retrying in 1s...
+[2026-04-21 12:38:21] ERROR: Failed after 3 attempts: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/civil-engineer-jobs
+Call log:
+  - navigating to "https://www.naukri.com/civil-engineer-jobs", waiting until "load"
+
+[2026-04-21 12:38:22] WARNING: Attempt 1 failed: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/electrical-engineer-jobs
+Call log:
+  - navigating to "https://www.naukri.com/electrical-engineer-jobs", waiting until "load"
+. Retrying in 1s...
+[2026-04-21 12:38:23] WARNING: Attempt 2 failed: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/electrical-engineer-jobs
+Call log:
+  - navigating to "https://www.naukri.com/electrical-engineer-jobs", waiting until "load"
+. Retrying in 1s...
+[2026-04-21 12:56:20] ERROR: Failed after 3 attempts: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/electrical-engineer-jobs
+Call log:
+  - navigating to "https://www.naukri.com/electrical-engineer-jobs", waiting until "load"
+
+[2026-04-21 12:56:22] WARNING: Attempt 1 failed: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/doctor-jobs
+Call log:
+  - navigating to "https://www.naukri.com/doctor-jobs", waiting until "load"
+. Retrying in 1s...
+[2026-04-21 12:56:23] WARNING: Attempt 2 failed: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/doctor-jobs
+Call log:
+  - navigating to "https://www.naukri.com/doctor-jobs", waiting until "load"
+. Retrying in 1s...
+[2026-04-21 12:56:24] ERROR: Failed after 3 attempts: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/doctor-jobs
+Call log:
+  - navigating to "https://www.naukri.com/doctor-jobs", waiting until "load"
+
+[2026-04-21 13:12:51] WARNING: Attempt 1 failed: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/medical-representative-jobs
+Call log:
+  - navigating to "https://www.naukri.com/medical-representative-jobs", waiting until "load"
+. Retrying in 1s...
+[2026-04-21 13:12:52] WARNING: Attempt 2 failed: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/medical-representative-jobs
+Call log:
+  - navigating to "https://www.naukri.com/medical-representative-jobs", waiting until "load"
+. Retrying in 1s...
+[2026-04-21 13:12:53] ERROR: Failed after 3 attempts: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/medical-representative-jobs
+Call log:
+  - navigating to "https://www.naukri.com/medical-representative-jobs", waiting until "load"
+
+[2026-04-21 13:14:06] WARNING: Attempt 1 failed: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/fresher-jobs
+Call log:
+  - navigating to "https://www.naukri.com/fresher-jobs", waiting until "load"
+. Retrying in 1s...
+[2026-04-21 13:14:07] WARNING: Attempt 2 failed: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/fresher-jobs
+Call log:
+  - navigating to "https://www.naukri.com/fresher-jobs", waiting until "load"
+. Retrying in 1s...
+[2026-04-21 13:14:08] ERROR: Failed after 3 attempts: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/fresher-jobs
+Call log:
+  - navigating to "https://www.naukri.com/fresher-jobs", waiting until "load"
+
+[2026-04-21 13:14:10] WARNING: Attempt 1 failed: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/back-office-jobs
+Call log:
+  - navigating to "https://www.naukri.com/back-office-jobs", waiting until "load"
+. Retrying in 1s...
+[2026-04-21 13:14:11] WARNING: Attempt 2 failed: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/back-office-jobs
+Call log:
+  - navigating to "https://www.naukri.com/back-office-jobs", waiting until "load"
+. Retrying in 1s...
+[2026-04-21 13:14:12] ERROR: Failed after 3 attempts: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/back-office-jobs
+Call log:
+  - navigating to "https://www.naukri.com/back-office-jobs", waiting until "load"
+
+[2026-04-21 13:14:14] WARNING: Attempt 1 failed: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/customer-service-jobs
+Call log:
+  - navigating to "https://www.naukri.com/customer-service-jobs", waiting until "load"
+. Retrying in 1s...
+[2026-04-21 13:14:15] WARNING: Attempt 2 failed: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/customer-service-jobs
+Call log:
+  - navigating to "https://www.naukri.com/customer-service-jobs", waiting until "load"
+. Retrying in 1s...
+[2026-04-21 13:14:16] ERROR: Failed after 3 attempts: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/customer-service-jobs
+Call log:
+  - navigating to "https://www.naukri.com/customer-service-jobs", waiting until "load"
+
+[2026-04-21 13:14:17] WARNING: Attempt 1 failed: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/data-entry-jobs
+Call log:
+  - navigating to "https://www.naukri.com/data-entry-jobs", waiting until "load"
+. Retrying in 1s...
+[2026-04-21 13:14:18] WARNING: Attempt 2 failed: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/data-entry-jobs
+Call log:
+  - navigating to "https://www.naukri.com/data-entry-jobs", waiting until "load"
+. Retrying in 1s...
+[2026-04-21 13:14:20] ERROR: Failed after 3 attempts: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/data-entry-jobs
+Call log:
+  - navigating to "https://www.naukri.com/data-entry-jobs", waiting until "load"
+
+[2026-04-21 13:14:21] WARNING: Attempt 1 failed: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/graphic-designer-jobs
+Call log:
+  - navigating to "https://www.naukri.com/graphic-designer-jobs", waiting until "load"
+. Retrying in 1s...
+[2026-04-21 13:14:22] WARNING: Attempt 2 failed: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/graphic-designer-jobs
+Call log:
+  - navigating to "https://www.naukri.com/graphic-designer-jobs", waiting until "load"
+. Retrying in 1s...
+[2026-04-21 13:14:24] ERROR: Failed after 3 attempts: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/graphic-designer-jobs
+Call log:
+  - navigating to "https://www.naukri.com/graphic-designer-jobs", waiting until "load"
+
+[2026-04-21 13:14:26] WARNING: Attempt 1 failed: Page.goto: net::ERR_NAME_NOT_RESOLVED at https://www.naukri.com/ui-ux-designer-jobs
+Call log:
+  - navigating to "https://www.naukri.com/ui-ux-designer-jobs", waiting until "load"
+. Retrying in 1s...
+[2026-04-21 13:15:03] INFO: Fetched (200) <GET https://www.naukri.com/ui-ux-designer-jobs> (referer: https://www.google.com/)
+[2026-04-21 13:15:14] INFO: Fetched (200) <GET https://www.naukri.com/ui-ux-designer-jobs-2> (referer: https://www.google.com/)
+[2026-04-21 13:15:25] INFO: Fetched (200) <GET https://www.naukri.com/ui-ux-designer-jobs-3> (referer: https://www.google.com/)
+[2026-04-21 13:15:35] INFO: Fetched (200) <GET https://www.naukri.com/business-analyst-jobs> (referer: https://www.google.com/)
+[2026-04-21 13:15:45] INFO: Fetched (200) <GET https://www.naukri.com/business-analyst-jobs-2> (referer: https://www.google.com/)
+[2026-04-21 13:15:55] INFO: Fetched (200) <GET https://www.naukri.com/business-analyst-jobs-3> (referer: https://www.google.com/)
+[2026-04-21 13:16:05] INFO: Fetched (200) <GET https://www.naukri.com/lawyer-jobs> (referer: https://www.google.com/)
+[2026-04-21 13:16:15] INFO: Fetched (200) <GET https://www.naukri.com/lawyer-jobs-2> (referer: https://www.google.com/)
+[2026-04-21 13:16:25] INFO: Fetched (200) <GET https://www.naukri.com/lawyer-jobs-3> (referer: https://www.google.com/)
+[2026-04-21 13:16:36] INFO: Fetched (200) <GET https://www.naukri.com/teacher-jobs> (referer: https://www.google.com/)
+[2026-04-21 13:16:46] INFO: Fetched (200) <GET https://www.naukri.com/teacher-jobs-2> (referer: https://www.google.com/)
+[2026-04-21 13:16:58] INFO: Fetched (200) <GET https://www.naukri.com/teacher-jobs-3> (referer: https://www.google.com/)
+[2026-04-21 13:17:08] INFO: Fetched (200) <GET https://www.naukri.com/hotel-manager-jobs> (referer: https://www.google.com/)
+[2026-04-21 13:17:19] INFO: Fetched (200) <GET https://www.naukri.com/hotel-manager-jobs-2> (referer: https://www.google.com/)
+[2026-04-21 13:17:29] INFO: Fetched (200) <GET https://www.naukri.com/hotel-manager-jobs-3> (referer: https://www.google.com/)
+[2026-04-21 13:17:40] INFO: Fetched (200) <GET https://www.naukri.com/retail-manager-jobs> (referer: https://www.google.com/)
+[2026-04-21 13:17:51] INFO: Fetched (200) <GET https://www.naukri.com/retail-manager-jobs-2> (referer: https://www.google.com/)
+[2026-04-21 13:18:04] INFO: Fetched (200) <GET https://www.naukri.com/retail-manager-jobs-3> (referer: https://www.google.com/)
+  software-developer p1: 20 jobs
+  software-developer p2: 20 jobs
+  software-developer p3: 20 jobs
+  web-developer p1: 20 jobs
+  web-developer p2: 17 jobs
+  web-developer p3: 20 jobs
+  data-analyst p1: 20 jobs
+  data-analyst p2: 17 jobs
+  data-analyst p3: 4 jobs
+  python-developer p1: 20 jobs
+  python-developer p2: 20 jobs
+  python-developer p3: 20 jobs
+  java-developer p1: 20 jobs
+  java-developer p2: 20 jobs
+  java-developer p3: 20 jobs
+  devops-engineer p1: 20 jobs
+  devops-engineer p2: 19 jobs
+  devops-engineer p3: 17 jobs
+  machine-learning p1: 20 jobs
+  machine-learning p2: 20 jobs
+  machine-learning p3: 17 jobs
+  android-developer p1: 20 jobs
+  android-developer p2: 19 jobs
+  android-developer p3: 20 jobs
+  react-developer p1: 20 jobs
+  react-developer p2: 20 jobs
+  react-developer p3: 16 jobs
+  project-manager p1: 20 jobs
+  project-manager p2: 20 jobs
+  project-manager p3: 20 jobs
+  product-manager p1: 20 jobs
+  business-development-manager error: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/business-development-manager-jobs
+Call log:
+  - navigating to "https://www.naukri.com/business-development-manager-jobs", waiting until "load"
+
+  operations-manager error: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/operations-manager-jobs
+Call log:
+  - navigating to "https://www.naukri.com/operations-manager-jobs", waiting until "load"
+
+  hr-manager error: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/hr-manager-jobs
+Call log:
+  - navigating to "https://www.naukri.com/hr-manager-jobs", waiting until "load"
+
+  chartered-accountant error: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/chartered-accountant-jobs
+Call log:
+  - navigating to "https://www.naukri.com/chartered-accountant-jobs", waiting until "load"
+
+  financial-analyst error: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/financial-analyst-jobs
+Call log:
+  - navigating to "https://www.naukri.com/financial-analyst-jobs", waiting until "load"
+
+  accounts-manager error: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/accounts-manager-jobs
+Call log:
+  - navigating to "https://www.naukri.com/accounts-manager-jobs", waiting until "load"
+
+  digital-marketing error: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/digital-marketing-jobs
+Call log:
+  - navigating to "https://www.naukri.com/digital-marketing-jobs", waiting until "load"
+
+  sales-manager error: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/sales-manager-jobs
+Call log:
+  - navigating to "https://www.naukri.com/sales-manager-jobs", waiting until "load"
+
+  marketing-manager error: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/marketing-manager-jobs
+Call log:
+  - navigating to "https://www.naukri.com/marketing-manager-jobs", waiting until "load"
+
+  content-writer error: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/content-writer-jobs
+Call log:
+  - navigating to "https://www.naukri.com/content-writer-jobs", waiting until "load"
+
+  mechanical-engineer error: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/mechanical-engineer-jobs
+Call log:
+  - navigating to "https://www.naukri.com/mechanical-engineer-jobs", waiting until "load"
+
+  civil-engineer error: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/civil-engineer-jobs
+Call log:
+  - navigating to "https://www.naukri.com/civil-engineer-jobs", waiting until "load"
+
+  electrical-engineer error: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/electrical-engineer-jobs
+Call log:
+  - navigating to "https://www.naukri.com/electrical-engineer-jobs", waiting until "load"
+
+  doctor error: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/doctor-jobs
+Call log:
+  - navigating to "https://www.naukri.com/doctor-jobs", waiting until "load"
+
+  nurse error: BrowserType.launch_persistent_context: Timeout 180000ms exceeded.
+Call log:
+  - <launching> /Users/lakshyadeep/Library/Caches/ms-playwright/chromium-1208/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --no-default-browser-check --disable-dev-shm-usage --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,Translate,AutoDeElevate,RenderDocument,OptimizationHints --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-prompt-on-repost --disable-renderer-backgrounding --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --no-pings --no-first-run --disable-infobars --disable-breakpad --no-service-autorun --homepage=about:blank --password-store=basic --disable-hang-monitor --no-default-browser-check --disable-session-crashed-bubble --disable-search-engine-choice-screen --user-data-dir=/var/folders/98/bjg_cq893nv000gdg7bq7psm0000gn/T/playwright_chromiumdev_profile-bM8E30 --remote-debugging-pipe about:blank
+  - <launched> pid=10653
+
+  medical-representative error: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/medical-representative-jobs
+Call log:
+  - navigating to "https://www.naukri.com/medical-representative-jobs", waiting until "load"
+
+  fresher error: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/fresher-jobs
+Call log:
+  - navigating to "https://www.naukri.com/fresher-jobs", waiting until "load"
+
+  back-office error: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/back-office-jobs
+Call log:
+  - navigating to "https://www.naukri.com/back-office-jobs", waiting until "load"
+
+  customer-service error: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/customer-service-jobs
+Call log:
+  - navigating to "https://www.naukri.com/customer-service-jobs", waiting until "load"
+
+  data-entry error: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/data-entry-jobs
+Call log:
+  - navigating to "https://www.naukri.com/data-entry-jobs", waiting until "load"
+
+  graphic-designer error: Page.goto: net::ERR_INTERNET_DISCONNECTED at https://www.naukri.com/graphic-designer-jobs
+Call log:
+  - navigating to "https://www.naukri.com/graphic-designer-jobs", waiting until "load"
+
+  ui-ux-designer p1: 20 jobs
+  ui-ux-designer p2: 17 jobs
+  ui-ux-designer p3: 20 jobs
+  business-analyst p1: 20 jobs
+  business-analyst p2: 20 jobs
+  business-analyst p3: 15 jobs
+  lawyer p1: 20 jobs
+  lawyer p2: 20 jobs
+  lawyer p3: 14 jobs
+  teacher p1: 20 jobs
+  teacher p2: 20 jobs
+  teacher p3: 18 jobs
+  hotel-manager p1: 20 jobs
+  hotel-manager p2: 19 jobs
+  hotel-manager p3: 18 jobs
+  retail-manager p1: 20 jobs
+  retail-manager p2: 1 jobs
+  retail-manager p3: 20 jobs
+  Naukri total: 908 unique jobs
+Done: 908 saved

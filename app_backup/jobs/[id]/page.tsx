@@ -1,0 +1,71 @@
+import { cookies } from "next/headers";
+import { createServerComponentClient } from "@/lib/supabase";
+import JobDetailsClient from "./JobDetailsClient";
+import type { Job, MatchScore } from "@/lib/types";
+
+export const dynamic = "force-dynamic";
+
+export default async function JobDetailPage({ params }: { params: { id: string } }) {
+  const cookieStore = cookies();
+  const supabase = createServerComponentClient(cookieStore);
+
+  // 1. Fetch Job directly using the slug ID
+  const { data: job, error: jobError } = await supabase
+    .from("jobs")
+    .select("*")
+    .eq("id", params.id)
+    .single();
+
+  if (jobError || !job) {
+    return (
+      <div className="min-h-[80vh] bg-slate-50 flex flex-col items-center justify-center p-4">
+        <div className="bg-white p-8 rounded-xl shadow-sm border border-slate-200 text-center max-w-md w-full">
+          <svg className="w-16 h-16 text-slate-300 mx-auto mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+          <h2 className="text-xl font-bold text-slate-800 border-b border-slate-100 pb-2 mb-3">Job Not Found</h2>
+          <p className="text-sm text-slate-500">The position you are looking for does not exist or has been removed from our systems.</p>
+        </div>
+      </div>
+    );
+  }
+
+  // 2. Resolve Candidate Auth & Existing Match Score
+  const { data: { user } } = await supabase.auth.getUser();
+  
+  let candidateId: string | null = null;
+  let matchScore: MatchScore | null = null;
+
+  if (user) {
+    const { data: candidate } = await supabase
+      .from("candidates")
+      .select("id")
+      .eq("user_id", user.id)
+      .single();
+    
+    if (candidate) {
+      candidateId = candidate.id;
+      const { data: score } = await supabase
+        .from("match_scores")
+        .select("*")
+        .eq("candidate_id", candidate.id)
+        .eq("job_id", job.id)
+        .single();
+      
+      if (score) {
+        matchScore = score;
+      }
+    }
+  }
+
+  // Pass all data securely via Server to the interactive Client UI
+  return (
+    <div className="bg-slate-50 min-h-screen">
+      <JobDetailsClient 
+        job={job} 
+        candidateId={candidateId} 
+        initialScore={matchScore} 
+      />
+    </div>
+  );
+}

@@ -1,0 +1,174 @@
+import asyncio
+import sys
+import os
+from playwright.async_api import async_playwright
+sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
+from detail_fetcher import enrich_jobs_with_details
+
+INTERNSHALA_URLS = [
+    # Tech Internships
+    "https://internshala.com/internships/software-development-internship",
+    "https://internshala.com/internships/web-development-internship",
+    "https://internshala.com/internships/data-science-internship",
+    "https://internshala.com/internships/android-app-development-internship",
+    "https://internshala.com/internships/machine-learning-internship",
+    "https://internshala.com/internships/computer-science-internship",
+    # Business
+    "https://internshala.com/internships/marketing-internship",
+    "https://internshala.com/internships/business-development-internship",
+    "https://internshala.com/internships/sales-internship",
+    "https://internshala.com/internships/operations-internship",
+    "https://internshala.com/internships/management-internship",
+    "https://internshala.com/internships/event-management-internship",
+    # Finance
+    "https://internshala.com/internships/finance-internship",
+    "https://internshala.com/internships/accounting-internship",
+    "https://internshala.com/internships/banking-internship",
+    # HR
+    "https://internshala.com/internships/human-resources-internship",
+    "https://internshala.com/internships/recruitment-internship",
+    # Design & Creative
+    "https://internshala.com/internships/design-internship",
+    "https://internshala.com/internships/graphic-design-internship",
+    "https://internshala.com/internships/ui-ux-internship",
+    "https://internshala.com/internships/video-editing-internship",
+    "https://internshala.com/internships/photography-internship",
+    # Content & Media
+    "https://internshala.com/internships/content-writing-internship",
+    "https://internshala.com/internships/social-media-marketing-internship",
+    "https://internshala.com/internships/journalism-internship",
+    "https://internshala.com/internships/public-relations-internship",
+    # Engineering
+    "https://internshala.com/internships/mechanical-engineering-internship",
+    "https://internshala.com/internships/civil-engineering-internship",
+    "https://internshala.com/internships/electrical-engineering-internship",
+    "https://internshala.com/internships/chemical-engineering-internship",
+    # Healthcare & Science
+    "https://internshala.com/internships/healthcare-internship",
+    "https://internshala.com/internships/biotechnology-internship",
+    "https://internshala.com/internships/pharmacy-internship",
+    "https://internshala.com/internships/psychology-internship",
+    # Legal & Research
+    "https://internshala.com/internships/legal-internship",
+    "https://internshala.com/internships/research-internship",
+    "https://internshala.com/internships/teaching-internship",
+    # Full time jobs
+    "https://internshala.com/jobs/computer-science-jobs",
+    "https://internshala.com/jobs/marketing-jobs",
+    "https://internshala.com/jobs/finance-jobs",
+    "https://internshala.com/jobs/human-resources-jobs",
+    "https://internshala.com/jobs/sales-jobs",
+    "https://internshala.com/jobs/operations-jobs",
+    "https://internshala.com/jobs/design-jobs",
+    "https://internshala.com/jobs/content-writing-jobs",
+    "https://internshala.com/jobs/engineering-jobs",
+    "https://internshala.com/jobs/teaching-jobs",
+    "https://internshala.com/jobs/accounting-jobs",
+    "https://internshala.com/jobs/legal-jobs",
+    "https://internshala.com/jobs/healthcare-jobs",
+    "https://internshala.com/jobs/banking-jobs",
+    "https://internshala.com/jobs/logistics-jobs",
+    "https://internshala.com/jobs/retail-jobs",
+    "https://internshala.com/jobs/hospitality-jobs",
+    "https://internshala.com/jobs/media-jobs",
+    "https://internshala.com/jobs/research-jobs",
+]
+
+async def scrape_internshala_page(page, url: str, seen_urls: set) -> list[dict]:
+    jobs = []
+    try:
+        await page.goto(url, wait_until="networkidle", timeout=25000)
+
+        # FIX: Updated selectors for Internshala's current HTML structure.
+        # Old selector '.internship_meta' no longer exists → caused 0 results silently.
+        # New selectors target the individual listing card containers.
+        data = await page.evaluate("""() => {
+            // Try multiple container selectors (Internshala updates their classes periodically)
+            let cards = document.querySelectorAll(
+                '.individual_internship, [id^="internship_"], [id^="job_"], .internship-item'
+            );
+
+            // Fallback: grab any card that has an internship/job link
+            if (!cards.length) {
+                cards = document.querySelectorAll(
+                    'div[class*="internship"], div[class*="job-card"], div[class*="listing"]'
+                );
+            }
+
+            return Array.from(cards).map(card => {
+                // Title selectors — order from most specific to least
+                const title =
+                    card.querySelector('.job-internship-name a, .profile a, h3 a, .title a, h3, .profile') ||
+                    card.querySelector('[class*="title"], [class*="profile"]');
+
+                // Company
+                const company =
+                    card.querySelector('.company-name a, .company_name a, .company a, [class*="company"]');
+
+                // Location
+                const location =
+                    card.querySelector('#location_names, .locations span, .location_link, [class*="location"] span');
+
+                // Link — try the heading link first, then any internship/job detail link
+                const link =
+                    (title && title.tagName === 'A' ? title : null) ||
+                    card.querySelector('a[href*="/internship/detail/"], a[href*="/job/detail/"], a.view_detail_button');
+
+                return {
+                    title: title ? title.textContent.trim() : null,
+                    company: company ? company.textContent.trim() : null,
+                    city: location ? location.textContent.trim() : 'India',
+                    href: link ? link.getAttribute('href') : null,
+                };
+            });
+        }""")
+
+        for item in data:
+            if not item.get('title') or not item.get('href'):
+                continue
+            href = item['href']
+            apply_url = f"https://internshala.com{href}" if href.startswith('/') else href
+            if apply_url in seen_urls:
+                continue
+            seen_urls.add(apply_url)
+            jobs.append({
+                "title": item['title'],
+                "company": item['company'] or 'Unknown',
+                "city": item['city'] or 'India',
+                "description": "",
+                "apply_url": apply_url,
+                "source": "internshala",
+                "source_type": "crawled",
+                "is_active": True
+            })
+    except Exception as e:
+        print(f"  Failed {url.split('/')[-1]}: {e}")
+    return jobs
+
+async def fetch_internshala_jobs() -> list[dict]:
+    all_jobs = []
+    seen_urls = set()
+
+    async with async_playwright() as p:
+        browser = await p.chromium.launch(headless=True)
+        context = await browser.new_context(
+            user_agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"
+        )
+        await context.route("**/*.{png,jpg,jpeg,gif,svg,woff,woff2,mp4}", lambda route: route.abort())
+        page = await context.new_page()
+
+        for url in INTERNSHALA_URLS:
+            jobs = await scrape_internshala_page(page, url, seen_urls)
+            if jobs:
+                print(f"  {url.split('/')[-1]}: {len(jobs)} jobs")
+            all_jobs.extend(jobs)
+
+        await browser.close()
+
+    print(f"  Internshala listings: {len(all_jobs)} unique jobs")
+
+    # ── Enrich with full details from individual job pages ──────
+    print(f"  Enriching {len(all_jobs)} jobs with detail pages...")
+    all_jobs = await enrich_jobs_with_details(all_jobs, source="internshala")
+    print(f"  Internshala total: {len(all_jobs)} jobs")
+    return all_jobs
