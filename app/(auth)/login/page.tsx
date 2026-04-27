@@ -1,5 +1,6 @@
 import LoginForm from "@/components/auth/login-form";
 import { Metadata } from "next";
+import { Suspense } from "react";
 
 import { Check } from "@/components/Icons";
 
@@ -27,7 +28,9 @@ export default function LoginPage() {
           </span>
         </div>
         
-        <LoginForm />
+        <Suspense fallback={<div>Loading...</div>}>
+          <LoginForm />
+        </Suspense>
         
         <div className="mt-8 text-center text-xs text-slate-400 font-medium">
           &copy; {new Date().getFullYear()} Jobtrue.ai. All rights reserved.
