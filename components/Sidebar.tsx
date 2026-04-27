@@ -14,7 +14,6 @@ export default function Sidebar() {
     { href: "/jobs", icon: <Briefcase size={22} />, label: "Jobs" },
     { href: "/onboarding", icon: <FileText size={22} />, label: "Resume" },
     { href: "/profile", icon: <User size={22} />, label: "Profile" },
-    { href: "/agent", icon: <BrainCircuit size={22} />, label: "Agent" },
   ];
 
   const recruiterItems = [
