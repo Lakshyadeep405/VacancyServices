@@ -1,0 +1,142 @@
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import { cookies } from "next/headers";
+import { NextResponse } from "next/server";
+import crypto from "crypto";
+
+export async function POST(req: Request) {
+  const cookieStore = cookies();
+  try {
+    const supabase = createServerClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      {
+        cookies: {
+          get(name: string) { return cookieStore.get(name)?.value; },
+          set(name: string, value: string, options: CookieOptions) { cookieStore.set({ name, value, ...options }); },
+          remove(name: string, options: CookieOptions) { cookieStore.set({ name, value: "", ...options }); },
+        },
+      }
+    );
+
+    const { data: { user } } = await supabase.auth.getUser();
+
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { plan, amount, planName } = await req.json();
+
+    if (!plan || !amount || !planName) {
+      return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
+    }
+
+    // FIXED: Validate amount as positive number
+    const parsedAmount = parseFloat(amount);
+    if (isNaN(parsedAmount) || parsedAmount <= 0) {
+      return NextResponse.json({ error: "Invalid amount" }, { status: 400 });
+    }
+
+    // 1. Determine if user is candidate or recruiter
+    let profileId: string | null = null;
+    let profileType: "candidate" | "recruiter" | null = null;
+    let firstName = user.email?.split("@")[0] || "User";
+    let phone = ""; // FIXED: Don't hardcode phone
+
+    // Try candidate first
+    const { data: candidate } = await supabase
+      .from("candidates")
+      .select("id, full_name, phone")
+      .eq("user_id", user.id)
+      .single();
+
+    if (candidate) {
+      profileId = candidate.id;
+      profileType = "candidate";
+      firstName = candidate.full_name || firstName;
+      phone = candidate.phone || phone;
+    } else {
+      // Try recruiter
+      const { data: recruiter } = await supabase
+        .from("recruiters")
+        .select("id, company_name")
+        .eq("user_id", user.id)
+        .single();
+        
+      if (recruiter) {
+        profileId = recruiter.id;
+        profileType = "recruiter";
+        firstName = recruiter.company_name || firstName;
+      }
+    }
+
+    if (!profileId || !profileType) {
+      return NextResponse.json({ error: "User profile not found" }, { status: 404 });
+    }
+
+    const merchantKey = process.env.PAYU_MERCHANT_KEY;
+    const salt = process.env.PAYU_MERCHANT_SALT;
+    const payuUrl = process.env.NODE_ENV === "production" 
+      ? process.env.PAYU_BASE_URL 
+      : process.env.PAYU_TEST_URL;
+
+    if (!merchantKey || !salt || !payuUrl) {
+      return NextResponse.json({ error: "PayU configuration missing" }, { status: 500 });
+    }
+
+    const txnId = `TXN_${Date.now()}_${Math.random().toString(36).substring(7)}`;
+    const productInfo = planName;
+    const email = user.email;
+
+    // surl and furl - should be absolute URLs
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+    const surl = `${baseUrl}/api/payment/webhook`;
+    const furl = `${baseUrl}/api/payment/webhook`; 
+
+    // Hash calculation: key|txnid|amount|productinfo|firstname|email|||||||||||salt
+    const hashString = `${merchantKey}|${txnId}|${amount}|${productInfo}|${firstName}|${email}|||||||||||${salt}`;
+    const hash = crypto.createHash("sha512").update(hashString).digest("hex");
+
+    // Create a pending subscription record
+    const insertData: any = {
+      plan: plan,
+      amount: parseFloat(amount),
+      payu_txn_id: txnId,
+      status: "pending",
+      product_info: productInfo
+    };
+    
+    if (profileType === "candidate") {
+      insertData.candidate_id = profileId;
+    } else {
+      insertData.recruiter_id = profileId;
+    }
+
+    const { error: subError } = await supabase.from("subscriptions").insert(insertData);
+
+    if (subError) {
+      console.error("Subscription record error:", subError);
+      return NextResponse.json({ error: "Failed to create transaction record" }, { status: 500 });
+    }
+
+    return NextResponse.json({
+      payuUrl,
+      params: {
+        key: merchantKey,
+        txnid: txnId,
+        amount,
+        productinfo: productInfo,
+        firstname: firstName,
+        email,
+        phone,
+        surl,
+        furl,
+        hash,
+        udf1: plan, // Pass plan as custom field
+      }
+    });
+
+  } catch (err: any) {
+    console.error("Payment initiate error:", err);
+    return NextResponse.json({ error: err.message }, { status: 500 });
+  }
+}

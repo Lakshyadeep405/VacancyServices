@@ -1,0 +1,234 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter, usePathname } from "next/navigation";
+import { createClientComponentClient } from "@/lib/supabase";
+import type { UserRole } from "@/lib/types";
+import { Check } from "@/components/Icons";
+
+export default function Navbar() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const supabase = createClientComponentClient();
+
+  const [session, setSession] = useState<any>(null);
+  const [role, setRole] = useState<UserRole | null>(null);
+  const [plan, setPlan] = useState<string>("free");
+  const [isOpen, setIsOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function getAuthData() {
+      const { data: { session } } = await supabase.auth.getSession();
+      setSession(session);
+
+      if (session?.user) {
+        const { data: userData } = await supabase
+          .from("users")
+          .select("role")
+          .eq("id", session.user.id)
+          .single();
+        
+        if (userData) {
+          setRole(userData.role as UserRole);
+          
+          if (userData.role === 'candidate') {
+             const res = await fetch("/api/payment/status");
+             const data = await res.json();
+             if (data.plan) setPlan(data.plan);
+          }
+        }
+      }
+      setLoading(false);
+    }
+    getAuthData();
+  }, [supabase]);
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    router.push("/login");
+    router.refresh();
+  };
+
+  const PlanBadge = ({ plan }: { plan: string }) => {
+    const isPro = plan === 'pro';
+    const isPremium = plan === 'premium';
+    
+    return (
+      <Link href="/pricing" className={`text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md border ${
+        isPremium ? "bg-navy text-white border-slate-700 shadow-sm" : 
+        isPro ? "bg-electric/10 text-electric border-electric/20" : 
+        "bg-slate-100 text-slate-500 border-slate-200"
+      }`}>
+        {plan}
+      </Link>
+    );
+  };
+
+  const isActive = (path: string) => pathname === path;
+
+  const NavLink = ({ href, children }: { href: string; children: React.ReactNode }) => (
+    <Link
+      href={href}
+      className={`text-sm font-semibold transition-colors ${
+        isActive(href) ? "text-electric" : "text-slate-600 hover:text-slate-900"
+      }`}
+    >
+      {children}
+    </Link>
+  );
+
+  const renderLinks = () => {
+    if (loading) return null;
+
+    if (!session) {
+      return (
+        <>
+          <div className="hidden lg:flex items-center space-x-6 mr-6">
+            <Link href="/login" className="text-sm font-bold text-slate-600 hover:text-slate-900">
+              For Job Seekers
+            </Link>
+            <Link href="/login?recruiter=true" className="text-sm font-bold text-slate-600 hover:text-slate-900">
+              For Recruiters
+            </Link>
+          </div>
+          <div className="flex items-center space-x-5 border-l pl-6 border-slate-200">
+            <Link
+              href="/login"
+              className="text-sm font-bold text-slate-700 hover:text-slate-900"
+            >
+              Log In
+            </Link>
+            <Link
+              href="/signup"
+              className="bg-[#00E599] text-slate-900 px-5 py-2 rounded-xl text-sm font-extrabold hover:bg-[#00d68f] transition-all shadow-sm tracking-wide"
+            >
+              Sign Up
+            </Link>
+          </div>
+        </>
+      );
+    }
+
+    const isRecruiter = role === 'recruiter';
+
+    return (
+      <div className="flex items-center w-full justify-between lg:justify-end">
+        {/* Desktop Links */}
+        <div className="hidden lg:flex items-center space-x-8 mr-10">
+          {isRecruiter ? (
+            <>
+              <Link href="/recruiter/dashboard" className={`text-sm font-bold ${isActive('/recruiter/dashboard') ? 'text-electric' : 'text-slate-600 hover:text-navy'} tracking-tight`}>Dashboard</Link>
+              <Link href="/recruiter/post-job" className={`text-sm font-bold ${isActive('/recruiter/post-job') ? 'text-electric' : 'text-slate-600 hover:text-navy'} tracking-tight`}>Post Job</Link>
+              <Link href="/recruiter/jobs" className={`text-sm font-bold ${isActive('/recruiter/jobs') ? 'text-electric' : 'text-slate-600 hover:text-navy'} tracking-tight`}>My Jobs</Link>
+            </>
+          ) : (
+            <>
+              <Link href="/jobs" className={`text-sm font-bold ${isActive('/jobs') ? 'text-electric' : 'text-slate-600 hover:text-navy'} tracking-tight`}>Find Jobs</Link>
+              <Link href="/dashboard" className={`text-sm font-bold ${isActive('/dashboard') ? 'text-electric' : 'text-slate-600 hover:text-navy'} tracking-tight`}>Dashboard</Link>
+              <Link href="/saved-jobs" className={`text-sm font-bold ${isActive('/saved-jobs') ? 'text-electric' : 'text-slate-600 hover:text-navy'} tracking-tight`}>Saved</Link>
+              <Link href="/pricing" className={`text-sm font-bold ${isActive('/pricing') ? 'text-electric' : 'text-slate-600 hover:text-navy'} tracking-tight`}>Pricing</Link>
+            </>
+          )}
+        </div>
+
+        <div className="flex items-center gap-4">
+          {!isRecruiter && plan && <PlanBadge plan={plan} />}
+          {plan === 'free' && !isRecruiter && (
+            <Link href="/pricing" className="text-xs font-black text-electric hover:underline underline-offset-4">Upgrade</Link>
+          )}
+          <Link href="/profile" className="w-10 h-10 bg-slate-100 rounded-full flex items-center justify-center text-slate-500 hover:bg-electric/10 hover:text-electric transition-all ml-2">
+            <span className="font-bold text-xs">{session.user.email?.[0].toUpperCase()}</span>
+          </Link>
+          <button
+            onClick={handleLogout}
+            className="text-xs font-extrabold text-slate-400 hover:text-red-500 transition-colors uppercase tracking-widest pl-4 border-l border-slate-100 ml-2"
+          >
+            Log out
+          </button>
+        </div>
+      </div>
+    );
+  };
+
+  const renderMobileLinks = () => {
+    if (loading) return null;
+    
+    if (!session) {
+      return (
+        <div className="flex flex-col space-y-4 px-4 pt-4 pb-6">
+          <Link href="/login" onClick={() => setIsOpen(false)} className="text-sm font-semibold text-slate-700">For Job Seekers</Link>
+          <Link href="/login?recruiter=true" onClick={() => setIsOpen(false)} className="text-sm font-semibold text-slate-700">For Recruiters</Link>
+          <hr className="border-slate-100" />
+          <Link href="/login" onClick={() => setIsOpen(false)} className="text-sm font-semibold text-slate-700">Log in</Link>
+          <Link href="/signup" onClick={() => setIsOpen(false)} className="bg-[#00E599] text-slate-900 border border-slate-900 shadow-sm text-center px-4 py-2 rounded-lg text-sm font-extrabold pb-2.5">Sign up</Link>
+        </div>
+      );
+    }
+
+    return (
+      <div className="flex flex-col space-y-4 px-4 pt-4 pb-6">
+        <div className="flex items-center justify-between">
+          <Link href="/jobs" onClick={() => setIsOpen(false)} className="text-sm font-semibold text-slate-700">Go to App</Link>
+          {role === 'candidate' && <PlanBadge plan={plan} />}
+        </div>
+        <Link href="/dashboard" onClick={() => setIsOpen(false)} className="text-sm font-semibold text-slate-700">Dashboard</Link>
+        <Link href="/pricing" onClick={() => setIsOpen(false)} className="text-sm font-semibold text-slate-700">Pricing</Link>
+        <hr className="border-slate-100" />
+        <button onClick={() => { setIsOpen(false); handleLogout(); }} className="text-left text-sm font-semibold text-slate-700">Log out</button>
+      </div>
+    );
+  }
+
+  return (
+    <nav className="bg-white border-b border-slate-200 h-16 fixed w-full top-0 left-0 z-50">
+      <div className="max-w-7xl mx-auto px-4 h-full flex items-center justify-between">
+        {/* Logo */}
+        <Link href="/" className="flex items-center space-x-2 shrink-0 pr-8">
+          <div className="w-8 h-8 bg-electric rounded-lg flex items-center justify-center text-white">
+            <Check size={20} strokeWidth={3} />
+          </div>
+          <span className="text-xl font-bold text-navy tracking-tight">
+            jobtrue<span className="text-electric">.ai</span>
+          </span>
+        </Link>
+
+        {/* Desktop Menu */}
+        <div className="hidden lg:flex flex-1 items-center">
+          {renderLinks()}
+        </div>
+
+        {/* Mobile Hamburger Button */}
+        <div className="lg:hidden flex items-center">
+          <button
+            onClick={() => setIsOpen(!isOpen)}
+            className="text-slate-600 p-2 focus:outline-none"
+            aria-label="Toggle menu"
+          >
+            <svg
+              className="w-6 h-6"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              {isOpen ? (
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l18 18" />
+              ) : (
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+              )}
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile Menu Overlay */}
+      {isOpen && (
+        <div className="lg:hidden absolute top-16 left-0 w-full bg-white border-b border-slate-200 shadow-xl transition-all duration-300">
+          {renderMobileLinks()}
+        </div>
+      )}
+    </nav>
+  );
+}

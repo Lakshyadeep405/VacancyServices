@@ -1,0 +1,205 @@
+import { cookies } from "next/headers";
+import { createServerComponentClient } from "@/lib/supabase";
+import { redirect } from "next/navigation";
+import Link from "next/link";
+import JobCard from "@/components/JobCard";
+import type { Job, MatchScore } from "@/lib/types";
+
+export const dynamic = "force-dynamic";
+
+export default async function CandidateDashboard() {
+  const cookieStore = cookies();
+  const supabase = createServerComponentClient(cookieStore);
+
+  // Authenticate
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) {
+    redirect("/login");
+  }
+
+  // 1. Fetch Candidate Profile
+  const { data: candidate } = await supabase
+    .from("candidates")
+    .select("*")
+    .eq("user_id", user.id)
+    .single();
+
+  if (!candidate) {
+    // If they slipped past the middleware or deleted their profile, send them to onboarding
+    redirect("/onboarding");
+  }
+
+  // 2. Fetch Applications with joined Job data
+  const { data: applications } = await supabase
+    .from("job_applications")
+    .select(`
+      id, 
+      status, 
+      applied_at,
+      jobs ( id, title, company )
+    `)
+    .eq("candidate_id", candidate.id)
+    .order("applied_at", { ascending: false });
+
+  // 3. Fetch Top Matches with joined Job data
+  const { data: rawTopScores } = await supabase
+    .from("match_scores")
+    .select(`
+      score, 
+      one_line_reason,
+      jobs ( * )
+    `)
+    .eq("candidate_id", candidate.id)
+    .order("score", { ascending: false })
+    .limit(3);
+
+  // Status Badge Renderer
+  const StatusBadge = ({ status }: { status: string }) => {
+    switch (status) {
+      case "applied":
+        return <span className="bg-electric/10 text-electric border border-electric/20 px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider">Applied</span>;
+      case "shortlisted":
+        return <span className="bg-green-50 text-green-700 border border-green-200 px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider">Shortlisted</span>;
+      case "rejected":
+        return <span className="bg-red-50 text-red-700 border border-red-200 px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider">Rejected</span>;
+      case "hired":
+        return <span className="bg-yellow-50 text-yellow-700 border border-yellow-300 px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider shadow-sm">Hired!</span>;
+      default:
+        return <span className="bg-slate-100 text-slate-500 px-3 py-1 rounded-md text-xs font-bold uppercase">{status}</span>;
+    }
+  };
+
+  return (
+    <div className="bg-light min-h-screen py-10 px-4">
+      <div className="max-w-6xl mx-auto space-y-8">
+        
+        {/* Welcome Block */}
+        <div className="bg-navy rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden relative">
+          <div className="absolute top-0 right-0 p-8 opacity-10 pointer-events-none">
+             <svg className="w-48 h-48 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+          </div>
+          <div className="p-8 md:p-10 relative z-10">
+            <h1 className="text-3xl font-extrabold text-white tracking-tight mb-2">Welcome back,</h1>
+            <p className="text-slate-300 text-lg mb-8 font-medium">{user.email}</p>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-2xl">
+              <div className="bg-white/5 backdrop-blur-md rounded-xl p-5 border border-white/10 flex items-center gap-4 transition-all hover:bg-white/10">
+                 <div>
+                   <p className="text-xs text-electric font-bold uppercase tracking-widest mb-1">Resume Status</p>
+                   {candidate.resume_url ? (
+                     <p className="text-white font-semibold flex items-center gap-2">
+                       <span className="text-green-400 text-xl leading-none">✓</span> Uploaded and Parsed
+                     </p>
+                   ) : (
+                     <p className="text-yellow-300 font-semibold text-sm">Missing Resume</p>
+                   )}
+                 </div>
+              </div>
+              
+              <div className="bg-white/5 backdrop-blur-md rounded-xl p-5 border border-white/10 flex items-center gap-4 transition-all hover:bg-white/10">
+                 <div>
+                   <p className="text-xs text-electric font-bold uppercase tracking-widest mb-1">Total Applications</p>
+                   <p className="text-white font-extrabold text-2xl">{applications?.length || 0}</p>
+                 </div>
+              </div>
+            </div>
+
+            <div className="mt-8 flex flex-wrap gap-4">
+               <Link href="/jobs" className="bg-electric hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-bold transition-all shadow-sm">
+                 Browse Jobs
+               </Link>
+               <Link href="/onboarding" className="bg-white/10 hover:bg-white/20 text-white px-6 py-3 rounded-lg font-bold transition-all border border-white/10">
+                 Update Profile
+               </Link>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+          
+          {/* Applications list (Left) */}
+          <div className="lg:col-span-1 space-y-6">
+            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+              <div className="p-6 border-b border-slate-100 bg-slate-50 flex justify-between items-center">
+                <h2 className="font-bold text-navy h-5 flex items-center">Your Applications</h2>
+              </div>
+              
+              <div className="divide-y divide-slate-100 max-h-[600px] overflow-y-auto">
+                {!applications || applications.length === 0 ? (
+                  <div className="p-8 text-center text-slate-500 text-sm font-medium">
+                    You haven't applied to any jobs yet.
+                  </div>
+                ) : (
+                  applications.map((app: any) => (
+                    <Link 
+                      key={app.id} 
+                      href={`/jobs/${app.jobs.id}`}
+                      className="block p-6 hover:bg-slate-50 transition-colors group"
+                    >
+                      <h3 className="font-bold text-navy line-clamp-1 mb-1 group-hover:text-electric transition-colors">{app.jobs.title}</h3>
+                      <p className="text-sm font-medium text-slate-500 mb-4">{app.jobs.company}</p>
+                      
+                      <div className="flex items-center justify-between">
+                        <StatusBadge status={app.status} />
+                        <span className="text-xs text-slate-400 font-semibold uppercase tracking-wider">
+                          {new Date(app.applied_at).toLocaleDateString(undefined, {month:'short', day:'numeric'})}
+                        </span>
+                      </div>
+                    </Link>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Top Matches (Right) */}
+          <div className="lg:col-span-2 space-y-6">
+            <div className="flex items-center justify-between">
+              <h2 className="text-2xl font-extrabold text-navy">Top Match Suggestions</h2>
+              <Link href="/jobs" className="text-sm font-bold text-electric hover:text-navy transition-colors">View All &rarr;</Link>
+            </div>
+            
+            <div className="space-y-5">
+              {!rawTopScores || rawTopScores.length === 0 ? (
+                <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center shadow-sm">
+                  <div className="h-16 w-16 bg-electric/10 text-electric mx-auto rounded-full flex items-center justify-center mb-5">
+                    <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 002-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" /></svg>
+                  </div>
+                  <h3 className="text-xl font-bold text-navy mb-2">We're analyzing your profile</h3>
+                  <p className="text-slate-500 max-w-sm mx-auto text-sm leading-relaxed font-medium">
+                    Once you start viewing jobs, our AI will automatically score your resume and pin your highest matches here.
+                  </p>
+                  <Link href="/jobs" className="inline-block mt-8 px-8 py-3 bg-navy text-white rounded-lg font-bold shadow-sm hover:bg-slate-800 transition">
+                    Browse Jobs Now
+                  </Link>
+                </div>
+              ) : (
+                rawTopScores.map((scoreObj: any) => {
+                  const reconstructedScore: MatchScore = {
+                    id: "", 
+                    candidate_id: candidate.id,
+                    job_id: scoreObj.jobs.id,
+                    score: scoreObj.score,
+                    matched_skills: null,
+                    missing_skills: null,
+                    one_line_reason: scoreObj.one_line_reason,
+                    computed_at: ""
+                  };
+
+                  return (
+                    <JobCard 
+                      key={scoreObj.jobs.id} 
+                      job={scoreObj.jobs} 
+                      matchScore={reconstructedScore} 
+                    />
+                  );
+                })
+              )}
+            </div>
+          </div>
+          
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,49 @@
+import type { Metadata } from "next";
+import "./globals.css";
+import LayoutWrapper from "@/components/LayoutWrapper";
+
+export const metadata: Metadata = {
+  title: "Jobtrue | AI-Powered Job Search with Match Scoring",
+  description: "Find your dream job 10x faster. Upload your resume and get instant match scores for thousands of developer, designer, and business roles in India's top startups.",
+  keywords: ["jobs in india", "ai matching", "job search", "software engineer jobs", "startup jobs", "resume scoring"],
+  openGraph: {
+    title: "Jobtrue.ai - The Future of Job Searching",
+    description: "Get instant AI Match Scores for every job listing. Stop applying blindly.",
+    url: "https://jobtrue.ai",
+    siteName: "Jobtrue",
+    images: [
+      {
+        url: "/og-image.png", // Make sure to place an image at public/og-image.png
+        width: 1200,
+        height: 630,
+      },
+    ],
+    locale: "en_IN",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Jobtrue | AI-Powered Job Search",
+    description: "Find the jobs that actually fit you with AI Match Scoring.",
+    images: ["/og-image.png"],
+  },
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="en">
+      <head>
+        <link rel="icon" href="/favicon.ico" sizes="any" />
+      </head>
+      <body className="font-sans antialiased text-slate-800">
+        <LayoutWrapper>
+          {children}
+        </LayoutWrapper>
+      </body>
+    </html>
+  );
+}
