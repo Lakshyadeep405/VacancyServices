@@ -126,7 +126,7 @@ export default async function CandidateDashboard() {
             <div>
               <h3 className="text-navy font-black tracking-tight">Daily Job Pulse</h3>
               <p className="text-slate-500 text-sm font-semibold">
-                Our AI just added <span className="text-electric">5,000+ fresh jobs & internships</span> from all over India this morning!
+                Our AI just addes <span className="text-electric">5,000+ new fresh jobs & internships</span> from all over India every morning!
               </p>
             </div>
           </div>

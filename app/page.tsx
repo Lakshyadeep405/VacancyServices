@@ -27,7 +27,7 @@ export default async function Home() {
         <div className="absolute top-16 left-4 md:left-24 animate-slide-up" style={{ animationDelay: '0.2s' }}>
           <div className="bg-white/80 backdrop-blur border border-slate-200 px-4 py-2 rounded-full shadow-sm font-semibold text-sm text-electric flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-electric animate-pulse-ring"></span>
-            AI Powered
+            5,000+ New Fresh Jobs & Internships Daily
           </div>
         </div>
         <div className="absolute top-32 right-4 md:right-24 animate-slide-up hidden sm:flex" style={{ animationDelay: '0.4s' }}>
