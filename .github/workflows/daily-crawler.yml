@@ -40,5 +40,6 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           JSEARCH_API_KEY: ${{ secrets.JSEARCH_API_KEY }}
+          PYTHONUNBUFFERED: 1
           # Add any other required variables from your crawler/.env file here
         run: python main.py
