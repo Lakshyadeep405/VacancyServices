@@ -12,14 +12,14 @@ if (!supabaseUrl || !supabaseAnonKey) {
  * No server-specific imports here to avoid bundling errors.
  */
 export const createClientComponentClient = () =>
-  createBrowserClient(supabaseUrl, supabaseAnonKey);
+  createBrowserClient(supabaseUrl!, supabaseAnonKey!);
 
 /**
  * ✅ Server Components / Actions 
  * Caller must provide the cookie store (e.g. from cookies() in next/headers)
  */
 export const createServerComponentClient = (cookieStore: any) =>
-  createServerClient(supabaseUrl, supabaseAnonKey, {
+  createServerClient(supabaseUrl!, supabaseAnonKey!, {
     cookies: {
       get(name: string) {
         return cookieStore.get(name)?.value;
@@ -46,7 +46,7 @@ export const createServerComponentClient = (cookieStore: any) =>
  * Specifically handles the request/response cookie sync for middleware.ts
  */
 export function createMiddlewareSupabaseClient(request: any, response: any) {
-  return createServerClient(supabaseUrl, supabaseAnonKey, {
+  return createServerClient(supabaseUrl!, supabaseAnonKey!, {
     cookies: {
       get(name: string) {
         return request.cookies.get(name)?.value;
