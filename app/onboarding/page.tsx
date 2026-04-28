@@ -174,10 +174,10 @@ export default function OnboardingPage() {
               <div className="flex justify-end pt-6 border-t border-slate-100">
                 <button
                   type="submit"
-                  disabled={!file}
+                  disabled={!file && !isUpdateMode}
                   className="bg-electric text-white px-8 py-3 rounded-lg font-bold hover:bg-blue-700 transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Continue
+                  {isUpdateMode && !file ? "Keep Current Resume & Continue" : "Continue"}
                 </button>
               </div>
             </form>

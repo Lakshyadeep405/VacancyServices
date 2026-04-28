@@ -2,6 +2,7 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import crypto from "crypto";
+import { createClient } from "@supabase/supabase-js";
 
 export async function POST(req: Request) {
   const cookieStore = cookies();
@@ -42,8 +43,14 @@ export async function POST(req: Request) {
     let firstName = user.email?.split("@")[0] || "User";
     let phone = ""; // FIXED: Don't hardcode phone
 
-    // Try candidate first
-    const { data: candidate } = await supabase
+    const supabaseAdmin = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!,
+      { auth: { autoRefreshToken: false, persistSession: false } }
+    );
+
+    // Try candidate first (using admin to bypass RLS)
+    const { data: candidate } = await supabaseAdmin
       .from("candidates")
       .select("id, full_name, phone")
       .eq("user_id", user.id)
@@ -55,8 +62,8 @@ export async function POST(req: Request) {
       firstName = candidate.full_name || firstName;
       phone = candidate.phone || phone;
     } else {
-      // Try recruiter
-      const { data: recruiter } = await supabase
+      // Try recruiter (using admin to bypass RLS)
+      const { data: recruiter } = await supabaseAdmin
         .from("recruiters")
         .select("id, company_name")
         .eq("user_id", user.id)
@@ -69,8 +76,55 @@ export async function POST(req: Request) {
       }
     }
 
+    // RECOVERY: If profile still not found, auto-create it
     if (!profileId || !profileType) {
-      return NextResponse.json({ error: "User profile not found" }, { status: 404 });
+      console.log("Profile not found for user", user.id, "Attempting auto-creation...");
+      
+      // A. Try users table first for role
+      const { data: dbUser } = await supabaseAdmin
+        .from("users")
+        .select("role, full_name")
+        .eq("id", user.id)
+        .single();
+
+      let recoveredRole = dbUser?.role;
+      let recoveredName = dbUser?.full_name || user.user_metadata?.full_name || "";
+
+      // B. Fallback to user_metadata if users table fails
+      if (!recoveredRole) {
+        recoveredRole = user.user_metadata?.role || "candidate"; // Default to candidate
+      }
+      
+      profileType = recoveredRole as "candidate" | "recruiter";
+      const tableName = profileType === "candidate" ? "candidates" : "recruiters";
+      
+      const insertData: any = {
+        user_id: user.id,
+      };
+
+      if (profileType === "candidate") {
+        insertData.full_name = recoveredName || firstName;
+      } else {
+        insertData.company_name = recoveredName || "Company";
+      }
+
+      const { data: newProfile, error: createError } = await supabaseAdmin
+        .from(tableName)
+        .insert(insertData)
+        .select("id")
+        .single();
+
+      if (newProfile) {
+        profileId = newProfile.id;
+        firstName = recoveredName.split(" ")[0] || firstName;
+        console.log(`Auto-created ${profileType} profile:`, profileId);
+      } else {
+        console.error(`Failed to auto-create ${tableName}:`, createError);
+      }
+    }
+
+    if (!profileId || !profileType) {
+      return NextResponse.json({ error: "User profile not found. Please try logging out and in again." }, { status: 404 });
     }
 
     const merchantKey = process.env.PAYU_MERCHANT_KEY;
