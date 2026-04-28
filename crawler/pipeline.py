@@ -42,7 +42,7 @@ Return ONLY a JSON array like:
 One entry per job, same order."""
 
         response = gemini_client.models.generate_content(
-            model="gemini-flash-latest",
+            model="gemini-1.5-flash-002",
             contents=prompt
         )
         text = response.text.strip()
