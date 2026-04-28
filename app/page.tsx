@@ -64,10 +64,10 @@ export default async function Home() {
                   Find Jobs <span>→</span>
                 </Link>
                 <Link 
-                  href="/dashboard" 
+                  href="/pricing" 
                   className="px-8 py-4 bg-white text-slate-700 rounded-lg font-semibold text-lg border border-slate-200 hover:border-slate-300 hover:bg-slate-50 transition-all shadow-sm w-full sm:w-auto text-center"
                 >
-                  Dashboard
+                  Plans & Pricing
                 </Link>
               </>
             ) : (
@@ -79,10 +79,10 @@ export default async function Home() {
                   Get Started Free <span>→</span>
                 </Link>
                 <Link 
-                  href="/jobs" 
+                  href="/pricing" 
                   className="px-8 py-4 bg-white text-slate-700 rounded-lg font-semibold text-lg border border-slate-200 hover:border-slate-300 hover:bg-slate-50 transition-all shadow-sm w-full sm:w-auto text-center"
                 >
-                  Browse Jobs
+                  View Plans
                 </Link>
               </>
             )}

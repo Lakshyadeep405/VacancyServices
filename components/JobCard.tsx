@@ -40,7 +40,12 @@ export default function JobCard({ job, matchScore, showScore = true, isInitially
       // The secure apply_url is returned only after passing the quota checks
       if (data.apply_url) window.open(data.apply_url, "_blank");
     } catch (e: any) {
-      alert("Application failed: " + e.message);
+      if (e.message.includes("Daily application limit reached")) {
+        alert(e.message);
+        window.location.href = "/pricing";
+      } else {
+        alert("Application failed: " + e.message);
+      }
     } finally {
       setApplying(false);
     }

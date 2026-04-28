@@ -92,6 +92,9 @@ export default function Navbar() {
             <Link href="/login?recruiter=true" className="text-sm font-bold text-slate-600 hover:text-slate-900">
               For Recruiters
             </Link>
+            <Link href="/pricing" className="text-sm font-bold text-slate-600 hover:text-slate-900">
+              Pricing
+            </Link>
           </div>
           <div className="flex items-center space-x-5 border-l pl-6 border-slate-200">
             <Link

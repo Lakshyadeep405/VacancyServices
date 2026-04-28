@@ -14,6 +14,7 @@ export default function Sidebar() {
     { href: "/dashboard", icon: <LayoutDashboard size={22} />, label: "Dashboard" },
     { href: "/jobs", icon: <Briefcase size={22} />, label: "Jobs" },
     { href: "/profile", icon: <FileText size={22} />, label: "My Profile" },
+    { href: "/pricing", icon: <Zap size={22} />, label: "Pricing" },
   ];
 
   const recruiterItems = [
