@@ -3,6 +3,8 @@ import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
+import { PLAN_LIMITS, type PlanType } from "@/lib/plans";
+
 export async function POST(req: Request) {
   const cookieStore = cookies();
 
@@ -37,10 +39,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Invalid Job ID format" }, { status: 400 });
     }
 
-    // 1. Get Candidate ID
+    // 1. Get Candidate ID and Plan
     const { data: candidate } = await supabaseAdmin
       .from("candidates")
-      .select("id")
+      .select("id, plan")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
       .limit(1)
@@ -48,6 +50,33 @@ export async function POST(req: Request) {
 
     if (!candidate) {
       return NextResponse.json({ error: "Candidate profile not found. Please complete your profile first." }, { status: 404 });
+    }
+
+    // 2. Check Daily Limit
+    const now = new Date();
+    // Calculate start of day in IST (UTC+5:30)
+    const istOffset = 5.5 * 60 * 60 * 1000;
+    const istTime = new Date(now.getTime() + istOffset);
+    istTime.setUTCHours(0, 0, 0, 0);
+    const startOfDayIST = new Date(istTime.getTime() - istOffset);
+
+    const { count, error: countError } = await supabaseAdmin
+      .from("job_applications")
+      .select("*", { count: 'exact', head: true })
+      .eq("candidate_id", candidate.id)
+      .gte("applied_at", startOfDayIST.toISOString());
+
+    if (countError) throw countError;
+
+    const userPlan = (candidate.plan || "free") as PlanType;
+    const limit = PLAN_LIMITS[userPlan] || 5;
+
+    if (count !== null && count >= limit) {
+      return NextResponse.json({ 
+        error: `Daily application limit reached (${limit}/day). Upgrade to Pro or Premium to apply to more jobs today!`,
+        limitReached: true,
+        limit
+      }, { status: 403 });
     }
 
     // 2. Get Job to find Recruiter ID, Applicant Limits, and Apply URL

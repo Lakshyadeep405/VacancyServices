@@ -25,6 +25,9 @@ export default function SignupForm() {
             access_type: 'offline',
             prompt: 'consent',
           },
+          data: {
+            role: role
+          }
         },
       });
       if (oauthError) throw oauthError;

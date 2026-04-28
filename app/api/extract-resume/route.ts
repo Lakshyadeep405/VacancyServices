@@ -147,7 +147,7 @@ export async function POST(request: Request) {
           resume_text: resumeText,
           college: college || null,
           cgpa: cgpa ? parseFloat(cgpa) : null,
-          skills: skillsArray,
+          resume_skills: skillsArray,
           preferred_cities: citiesArray,
           preferred_categories: categoriesArray,
         })
@@ -166,7 +166,7 @@ export async function POST(request: Request) {
           resume_text: resumeText,
           college: college || null,
           cgpa: cgpa ? parseFloat(cgpa) : null,
-          skills: skillsArray,
+          resume_skills: skillsArray,
           preferred_cities: citiesArray,
           preferred_categories: categoriesArray,
         })

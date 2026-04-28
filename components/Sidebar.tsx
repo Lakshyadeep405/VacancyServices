@@ -11,9 +11,9 @@ export default function Sidebar() {
   const isRecruiterPath = pathname.startsWith("/recruiter");
 
   const candidateItems = [
+    { href: "/dashboard", icon: <LayoutDashboard size={22} />, label: "Dashboard" },
     { href: "/jobs", icon: <Briefcase size={22} />, label: "Jobs" },
-    { href: "/onboarding", icon: <FileText size={22} />, label: "Resume" },
-    { href: "/profile", icon: <User size={22} />, label: "Profile" },
+    { href: "/profile", icon: <FileText size={22} />, label: "My Profile" },
   ];
 
   const recruiterItems = [

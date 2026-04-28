@@ -3,6 +3,7 @@ import { createServerComponentClient } from "@/lib/supabase";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import JobCard from "@/components/JobCard";
+import DashboardScorer from "@/components/DashboardScorer";
 import type { Job, MatchScore } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -115,22 +116,26 @@ export default async function CandidateDashboard() {
           </div>
         </div>
 
+        {(!rawTopScores || rawTopScores.length === 0) && (
+          <DashboardScorer candidateId={candidate.id} hasScores={false} />
+        )}
+
         {/* Daily Job Pulse Notification */}
-        <div className="bg-white border-l-4 border-electric p-6 rounded-xl shadow-sm flex items-center justify-between">
+        <div className="bg-white border-l-4 border-electric p-4 lg:p-6 rounded-xl shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-electric/10 rounded-full flex items-center justify-center text-electric">
+            <div className="w-10 h-10 lg:w-12 lg:h-12 bg-electric/10 rounded-full flex-shrink-0 flex items-center justify-center text-electric">
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M13 10V3L4 14h7v7l9-11h-7z" />
               </svg>
             </div>
             <div>
-              <h3 className="text-navy font-black tracking-tight">Daily Job Pulse</h3>
-              <p className="text-slate-500 text-sm font-semibold">
-                Our AI adds <span className="text-electric">5,000+ new fresh jobs & internships</span> from all over India every morning!
+              <h3 className="text-navy font-black tracking-tight text-sm lg:text-base">Daily Job Pulse</h3>
+              <p className="text-slate-500 text-[11px] lg:text-sm font-semibold">
+                Our AI adds <span className="text-electric">5,000+ new jobs</span> every morning!
               </p>
             </div>
           </div>
-          <Link href="/jobs" className="text-xs font-black uppercase tracking-widest text-slate-400 hover:text-electric transition-colors">
+          <Link href="/jobs" className="w-full sm:w-auto text-center text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-electric transition-colors bg-slate-50 sm:bg-transparent py-2 rounded-lg sm:py-0">
             See New Jobs →
           </Link>
         </div>

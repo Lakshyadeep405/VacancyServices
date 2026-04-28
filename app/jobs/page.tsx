@@ -54,29 +54,20 @@ export default async function JobsIndexPage({ searchParams }: PageProps) {
     }
   }
 
-  // 2. High-Performance Query with Server-side Search & Order
-  // We use a LEFT JOIN to match_scores so we can sort by score directly in the DB
+  // 2. High-Performance Query with Server-side Search
+  // Step 1: Fetch the Jobs
   let supabaseQuery = supabase
     .from("jobs")
-    .select(`
-      *,
-      match_scores!left(*)
-    `)
+    .select("*", { count: "exact" })
     .eq("is_active", true)
     .or("expires_at.is.null,expires_at.gt.now()");
 
-  // Filter by matching candidate_id in the JOIN
-  if (candidateId) {
-    supabaseQuery = supabaseQuery.eq("match_scores.candidate_id", candidateId);
-  }
-
-  // Sanitize search params (prevent wildcard injection)
+  // Sanitize search params
   const sanitizeParam = (param: string) => param.replace(/[%_]/g, '');
   const safeQuery = sanitizeParam(query);
   const safeCategory = sanitizeParam(category);
   const safeCity = sanitizeParam(searchParams.city || "");
 
-  // Server-side Search
   if (safeQuery) {
     supabaseQuery = supabaseQuery.or(`title.ilike.%${safeQuery}%,company.ilike.%${safeQuery}%,city.ilike.%${safeQuery}%`);
   }
@@ -93,26 +84,38 @@ export default async function JobsIndexPage({ searchParams }: PageProps) {
     }
   }
 
-  // SORTING: Best Matches first, then Newest
+  // Fetch jobs for the current page
   const { data: jobs, error, count } = await supabaseQuery
-    .order("score", { foreignTable: "match_scores", ascending: false, nullsFirst: false })
     .order("created_at", { ascending: false })
     .range(from, to);
 
-  if (error) {
-    console.error("Jobs fetch error:", error);
+  if (error) console.error("Jobs fetch error:", error);
+
+  // Step 2: Fetch Match Scores for these specific jobs (if user is logged in)
+  if (candidateId && jobs && jobs.length > 0) {
+    const jobIds = jobs.map(j => j.id);
+    const { data: scores } = await supabase
+      .from("match_scores")
+      .select("*")
+      .eq("candidate_id", candidateId)
+      .in("job_id", jobIds);
+
+    if (scores) {
+      scores.forEach(s => {
+        matchScores[s.job_id] = s;
+      });
+    }
   }
 
-  // Format scores for the client
-  const formattedJobs: Job[] = [];
-  (jobs || []).forEach((j: any) => {
-    // Strip apply_url so it doesn't leak to the client network tab/console
-    const { match_scores, apply_url, ...jobData } = j;
-    formattedJobs.push(jobData as Job);
-    if (match_scores && match_scores.length > 0) {
-      matchScores[j.id] = match_scores[0];
-    }
+  // Format jobs (strip sensitive info)
+  const formattedJobs = (jobs || []).map(j => {
+    const { apply_url, ...jobData } = j;
+    return jobData as Job;
   });
+
+  // Optional: Sort by score in memory if they were all fetched
+  // But since we are paginating, we'll keep the date-based sort for now
+  // unless the user specifically asks for "Top Matches" page.
 
   return (
     <JobsClient
