@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Briefcase, FileText, User, LayoutDashboard, BrainCircuit, HeartHandshake, Menu, X, Check, Plus } from "@/components/Icons";
+import { Briefcase, FileText, User, LayoutDashboard, BrainCircuit, HeartHandshake, Menu, X, Check, Plus, Zap } from "@/components/Icons";
 import { useState } from "react";
 
 export default function Sidebar() {
