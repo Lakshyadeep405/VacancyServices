@@ -134,6 +134,7 @@ export default async function JobsIndexPage({ searchParams }: PageProps) {
        // Map view scores back into matchScores map for the client
        if ((j as any).match_score_value !== null) {
          matchScores[jobId] = {
+           id: `${(j as any).match_candidate_id}-${jobId}`, // Required by MatchScore type
            job_id: jobId,
            candidate_id: (j as any).match_candidate_id,
            score: (j as any).match_score_value,
