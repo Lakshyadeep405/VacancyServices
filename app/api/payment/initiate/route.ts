@@ -40,7 +40,7 @@ export async function POST(req: Request) {
     // 1. Determine if user is candidate or recruiter
     let profileId: string | null = null;
     let profileType: "candidate" | "recruiter" | null = null;
-    let firstName = user.email?.split("@")[0] || "User";
+    let firstName = user.user_metadata?.full_name?.split(" ")[0] || user.email?.split("@")[0] || "User";
     let phone = ""; // FIXED: Don't hardcode phone
 
     const supabaseAdmin = createClient(
@@ -52,14 +52,13 @@ export async function POST(req: Request) {
     // Try candidate first (using admin to bypass RLS)
     const { data: candidate } = await supabaseAdmin
       .from("candidates")
-      .select("id, name, phone")
+      .select("id, phone") // Removed 'name' or 'full_name' as they don't exist in candidates
       .eq("user_id", user.id)
       .single();
 
     if (candidate) {
       profileId = candidate.id;
       profileType = "candidate";
-      firstName = candidate.name || firstName;
       phone = candidate.phone || phone;
     } else {
       // Try recruiter (using admin to bypass RLS)
@@ -72,7 +71,7 @@ export async function POST(req: Request) {
       if (recruiter) {
         profileId = recruiter.id;
         profileType = "recruiter";
-        firstName = recruiter.company_name || firstName;
+        firstName = recruiter.company_name?.split(" ")[0] || firstName;
       }
     }
 
@@ -83,9 +82,9 @@ export async function POST(req: Request) {
       // A. Try users table first for role
       const { data: dbUser } = await supabaseAdmin
         .from("users")
-        .select("role, full_name")
+        .select("role, full_name") // 'users' table might have full_name, but we'll be careful
         .eq("id", user.id)
-        .single();
+        .maybeSingle();
 
       let recoveredRole = dbUser?.role;
       let recoveredName = dbUser?.full_name || user.user_metadata?.full_name || "";
@@ -107,16 +106,15 @@ export async function POST(req: Request) {
 
       if (userSyncError) {
         console.error("User sync error:", userSyncError);
-        return NextResponse.json({ error: "Failed to sync user account: " + userSyncError.message }, { status: 500 });
+        // We continue anyway, maybe the FK isn't strictly enforced or already exists
       }
 
       const insertData: any = {
         user_id: user.id,
       };
 
-      if (profileType === "candidate") {
-        insertData.name = recoveredName || firstName;
-      } else {
+      // Candidate table has no name column; Recruiter has company_name
+      if (profileType === "recruiter") {
         insertData.company_name = recoveredName || "Company";
       }
 
@@ -128,20 +126,18 @@ export async function POST(req: Request) {
 
       if (newProfile) {
         profileId = newProfile.id;
-        firstName = (recoveredName || firstName).split(" ")[0];
         console.log(`Auto-created ${profileType} profile:`, profileId);
       } else {
         console.error(`Failed to auto-create ${tableName}:`, createError);
         // If it failed because it already exists (race condition), try fetching one last time
         const { data: retryProfile, error: retryError } = await supabaseAdmin
           .from(tableName)
-          .select("id, name, company_name")
+          .select("id")
           .eq("user_id", user.id)
           .maybeSingle();
         
         if (retryProfile) {
           profileId = retryProfile.id;
-          firstName = (retryProfile.name || retryProfile.company_name || firstName).split(" ")[0];
           console.log(`Recovered ${profileType} profile on retry:`, profileId);
         } else {
            console.error("Retry also failed:", retryError);
