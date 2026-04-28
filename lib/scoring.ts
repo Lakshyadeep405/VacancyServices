@@ -36,7 +36,8 @@ export const computeScore = (
   resumeSkills: string[],
   jobSkills: string[],
   experienceYears: number,
-  jobExperience: string
+  jobExperience: string,
+  jobId: string = ""
 ) => {
   let skillScore = 0;
   let matched: string[] = [];
@@ -61,10 +62,16 @@ export const computeScore = (
   // Base score 15 + skill (60%) + exp (25%)
   let finalScore = Math.round(skillScore * 0.6 + expScore * 0.25 + 15);
   
-  // Add slight jitter (+/- 3%) so not all "unknown" jobs look identical (e.g., 64%)
-  // This makes the system feel more dynamic and realistic
-  const jitter = Math.floor(Math.random() * 7) - 3; // -3 to +3
-  finalScore += jitter;
+  // Add deterministic jitter based on jobId so different jobs don't all look identical (e.g. 64%)
+  if (jobId) {
+    const charSum = jobId.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+    const jitter = (charSum % 9) - 4; // -4 to +4
+    finalScore += jitter;
+  } else {
+    // Fallback to random jitter if no ID
+    const jitter = Math.floor(Math.random() * 7) - 3; 
+    finalScore += jitter;
+  }
 
   return {
     score: Math.min(100, Math.max(0, finalScore)),
