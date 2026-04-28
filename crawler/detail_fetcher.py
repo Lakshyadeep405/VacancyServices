@@ -370,8 +370,16 @@ async def enrich_jobs_with_details(
             if url:
                 tasks.append((job, fetch_job_details(url, source=source, browser=browser, sem=sem)))
 
-        # Run with concurrency controlled by sem
-        results = await asyncio.gather(*[t for _, t in tasks], return_exceptions=True)
+        # Run with concurrency controlled by sem, but in chunks to show progress
+        total = len(tasks)
+        print(f"    [Enrichment] Processing {total} jobs...")
+        
+        results = []
+        for i in range(0, total, 10):
+            chunk = tasks[i:i+10]
+            chunk_results = await asyncio.gather(*[t for _, t in chunk], return_exceptions=True)
+            results.extend(chunk_results)
+            print(f"    [Progress] {min(i+10, total)}/{total} enriched...")
 
         for (job, _), detail in zip(tasks, results):
             if isinstance(detail, dict) and detail:

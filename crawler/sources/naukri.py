@@ -94,7 +94,7 @@ def fetch_from_urls(urls: list, fetcher, seen_urls: set, label: str) -> list[dic
                 break
     return all_jobs
 
-def fetch_naukri_jobs() -> list[dict]:
+def fetch_naukri_jobs(limit: int = 1500) -> list[dict]:
     all_jobs = []
     seen_urls = set()
     fetcher = DynamicFetcher()
@@ -110,6 +110,11 @@ def fetch_naukri_jobs() -> list[dict]:
     print(f"  States done: {len(state_jobs)} jobs")
 
     print(f"  Naukri listing total: {len(all_jobs)} unique jobs")
+
+    # NEW: Trim to target limit BEFORE slow enrichment
+    if len(all_jobs) > limit:
+        print(f"  Trimming to target limit: {limit} jobs")
+        all_jobs = all_jobs[:limit]
 
     # ── Enrich with full details from individual job pages ──────
     # Uses stealth Playwright + Wayback Machine fallback + AI extraction
