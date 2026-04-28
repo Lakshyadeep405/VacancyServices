@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false # Don't stop other sources if one fails
       matrix:
-        source: [LinkedIn, Greenhouse, Lever, Ashby, Cutshort, Unstop, JSearch, Internshala, Naukri]
+        source: [LinkedIn, Greenhouse, Lever, Ashby, Cutshort, Unstop, JSearch, Internshala, Naukri, Backlog-Enricher]
     
     name: Crawl ${{ matrix.source }}
     defaults:

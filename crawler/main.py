@@ -158,6 +158,21 @@ async def crawl_all(target_source: str = None):
         ("Naukri",     lambda: asyncio.to_thread(fetch_naukri_jobs, limit=SOURCE_TARGETS["naukri"])),
     ]
 
+    # Handle cloud cleanup job
+    if target_source == "Backlog-Enricher":
+        print("\n[Cloud Cleanup] Starting Backlog Enrichment...")
+        # Process up to 500 backlog jobs per run
+        from supabase import create_client
+        supabase = create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_ROLE_KEY"])
+        result = supabase.table("jobs").select("id,title,description").is_("skills_required", "null").limit(500).execute()
+        if result.data:
+            print(f"  Fixing {len(result.data)} old jobs...")
+            await extract_skills_batch(result.data)
+            print("  ✅ Cleanup complete.")
+        else:
+            print("  No backlog found.")
+        return
+
     # Filter sources if a target is provided (e.g. for parallel GitHub jobs)
     if target_source:
         sources = [s for s in sources if s[0].lower() == target_source.lower()]
@@ -190,9 +205,9 @@ async def crawl_all(target_source: str = None):
             total_saved += len(saved_ids)
             print(f"  ✅ Saved {len(saved_ids)} new jobs from {name}")
 
-            # 3. Extract skills for all new jobs (Groq is free and fast)
+            # 3. Extract skills for the first 100 new jobs
             if saved_ids:
-                print(f"  Extracting skills for {len(saved_ids)} new jobs...")
+                print(f"  Extracting skills for top 100...")
                 from supabase import create_client
                 supabase = create_client(
                     os.environ["SUPABASE_URL"],
@@ -200,7 +215,7 @@ async def crawl_all(target_source: str = None):
                 )
                 new_jobs_result = supabase.table("jobs") \
                     .select("id,title,description") \
-                    .in_("id", saved_ids) \
+                    .in_("id", saved_ids[:100]) \
                     .is_("skills_required", "null") \
                     .execute()
                 
