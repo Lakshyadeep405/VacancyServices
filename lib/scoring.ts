@@ -43,7 +43,7 @@ export const computeScore = (
   let missing: string[] = [];
 
   if (!jobSkills || jobSkills.length === 0) {
-    skillScore = 50;
+    skillScore = 35; // Lower default for "unknown" skills
   } else {
     const resumeLower = (resumeSkills || []).map((s) => s.toLowerCase());
     matched = jobSkills.filter((skill) =>
@@ -58,8 +58,13 @@ export const computeScore = (
   const expScore = matchExperience(experienceYears, jobExperience);
 
   // Final score
-  const finalScore = Math.round(skillScore * 0.6 + expScore * 0.25 + 15);
-  // +15 base score so nobody gets 0
+  // Base score 15 + skill (60%) + exp (25%)
+  let finalScore = Math.round(skillScore * 0.6 + expScore * 0.25 + 15);
+  
+  // Add slight jitter (+/- 3%) so not all "unknown" jobs look identical (e.g., 64%)
+  // This makes the system feel more dynamic and realistic
+  const jitter = Math.floor(Math.random() * 7) - 3; // -3 to +3
+  finalScore += jitter;
 
   return {
     score: Math.min(100, Math.max(0, finalScore)),
