@@ -4,36 +4,33 @@ import re
 import asyncio
 import time
 from concurrent.futures import ThreadPoolExecutor
-from google import genai
-from supabase import create_client
-from dotenv import load_dotenv
-
+from groq import Groq
 load_dotenv()
 
-gemini_client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+groq_client = Groq(api_key=os.environ["GROQ_API_KEY"])
 supabase = create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_ROLE_KEY"])
 
-# Gemini free tier: 15 RPM, 1500 RPD
-# SEM=2 + 4.5s delay → ~13 RPM, safely under limit
-SEM = asyncio.Semaphore(2)
+# Groq has high limits
+SEM = asyncio.Semaphore(5)
 MAX_RETRIES = 3
-REQUEST_DELAY = 4.5        # seconds between each request (~13 RPM)
-EXECUTOR = ThreadPoolExecutor(max_workers=2)
+REQUEST_DELAY = 1.0
+EXECUTOR = ThreadPoolExecutor(max_workers=5)
 
 
 def _parse_retry_after(error_msg: str) -> float:
-    """Extract wait time from Gemini/API rate limit error messages."""
-    match = re.search(r'retry.{0,20}?(\d+)\s*s', str(error_msg), re.I)
-    return float(match.group(1)) + 1.0 if match else 10.0
+    """Extract wait time from rate limit error messages."""
+    return 3.0
 
 
 def _call_gemini(prompt: str) -> str:
-    """Synchronous Gemini call — runs in thread executor."""
-    response = gemini_client.models.generate_content(
-        model="gemini-1.5-flash-002",
-        contents=prompt,
+    """Synchronous Groq call — runs in thread executor."""
+    response = groq_client.chat.completions.create(
+        model="llama-3.1-8b-instant",
+        messages=[{"role": "user", "content": prompt}],
+        temperature=0.1,
+        max_tokens=500,
     )
-    return response.text.strip()
+    return response.choices[0].message.content.strip()
 
 
 def _parse_json_array(text: str) -> list:
