@@ -138,48 +138,90 @@ def smart_select(results: dict) -> list:
     print(f"\nFinal selection: {len(selected)} jobs")
     return selected[:DAILY_LIMIT]
 
-async def crawl_all():
+import argparse
+
+async def crawl_all(target_source: str = None):
     print("="*50)
-    print(f"Jobtrue Crawler — Target: {DAILY_LIMIT} jobs/day")
+    print(f"Jobtrue Crawler — Sequential Mode {'(Source: ' + target_source + ')' if target_source else ''}")
     print("="*50)
 
-    # Fetch from all sources
-    results = await fetch_all_sources()
+    # Define sources and their fetch functions
+    sources = [
+        ("LinkedIn",   lambda: asyncio.to_thread(fetch_linkedin_jobs, None, False, "1")),
+        ("Greenhouse", lambda: asyncio.gather(*[asyncio.to_thread(fetch_greenhouse, slug) for slug in INDIAN_STARTUPS_GREENHOUSE])),
+        ("Lever",      lambda: asyncio.gather(*[asyncio.to_thread(fetch_lever, slug) for slug in INDIAN_STARTUPS_LEVER])),
+        ("Ashby",      lambda: asyncio.gather(*[asyncio.to_thread(fetch_ashby, slug) for slug in INDIAN_STARTUPS_ASHBY])),
+        ("Cutshort",   lambda: asyncio.to_thread(fetch_cutshort, 200)),
+        ("Unstop",     lambda: asyncio.to_thread(fetch_unstop, 20)),
+        ("JSearch",    lambda: asyncio.to_thread(fetch_all_jsearch)),
+        ("Internshala",lambda: fetch_internshala_jobs(limit=SOURCE_TARGETS["internshala"])),
+        ("Naukri",     lambda: asyncio.to_thread(fetch_naukri_jobs, limit=SOURCE_TARGETS["naukri"])),
+    ]
 
-    # Smart selection with redistribution
+    # Filter sources if a target is provided (e.g. for parallel GitHub jobs)
+    if target_source:
+        sources = [s for s in sources if s[0].lower() == target_source.lower()]
+        if not sources:
+            print(f"  ❌ Source '{target_source}' not found!")
+            return
+
+    total_saved = 0
+
+    for name, fetch_fn in sources:
+        # ... rest of the loop logic ...
+        print(f"\n[1/1] Starting {name}...")
+        try:
+            # 1. Fetch
+            jobs = await fetch_fn()
+            
+            # Handle list of lists from Greenhouse/Lever/Ashby
+            if isinstance(jobs, (list, tuple)) and jobs and isinstance(jobs[0], list):
+                jobs = [j for sublist in jobs for j in sublist]
+
+            if not jobs:
+                print(f"  No jobs found for {name}")
+                continue
+
+            print(f"  Fetched {len(jobs)} unique jobs from {name}")
+
+            # 2. Save immediately (Reliability: if it crashes next, we kept these)
+            print(f"  Saving {name} jobs to DB...")
+            saved_ids = upsert_jobs(jobs)
+            total_saved += len(saved_ids)
+            print(f"  ✅ Saved {len(saved_ids)} new jobs from {name}")
+
+            # 3. Extract skills for the first 100 new jobs
+            if saved_ids:
+                print(f"  Extracting skills for top 100...")
+                from supabase import create_client
+                supabase = create_client(
+                    os.environ["SUPABASE_URL"],
+                    os.environ["SUPABASE_SERVICE_ROLE_KEY"]
+                )
+                new_jobs_result = supabase.table("jobs") \
+                    .select("id,title,description") \
+                    .in_("id", saved_ids[:100]) \
+                    .is_("skills_required", "null") \
+                    .execute()
+                
+                if new_jobs_result.data:
+                    await extract_skills_batch(new_jobs_result.data)
+                    print(f"    Skills extracted for {len(new_jobs_result.data)} jobs")
+
+        except Exception as e:
+            print(f"  ❌ Error in {name}: {e}")
+            import traceback
+            traceback.print_exc()
+
     print("\n" + "="*50)
-    print("Smart Selection + Redistribution")
+    print(f"CRAWL SUMMARY")
     print("="*50)
-    final_jobs = smart_select(results)
-
-    # Save to DB
-    print(f"\nSaving {len(final_jobs)} jobs to DB...")
-    saved_ids = upsert_jobs(final_jobs)
-    print(f"Saved: {len(saved_ids)} unique jobs")
-
-    # Extract skills
-    if saved_ids:
-        print("\nExtracting skills for new jobs...")
-        from supabase import create_client
-        supabase = create_client(
-            os.environ["SUPABASE_URL"],
-            os.environ["SUPABASE_SERVICE_ROLE_KEY"]
-        )
-        new_jobs_result = supabase.table("jobs")            .select("id,title,description")            .in_("id", saved_ids[:200])            .is_("skills_required", "null")            .execute()
-        if new_jobs_result.data:
-            await extract_skills_batch(new_jobs_result.data)
-            print(f"  Skills extracted: {len(new_jobs_result.data)} jobs")
-
-    # Summary
-    print("\n" + "="*50)
-    print("CRAWL SUMMARY")
-    print("="*50)
-    for source, jobs in results.items():
-        target = SOURCE_TARGETS.get(source, 0)
-        status = "✅" if len(jobs) >= target else "⚠️"
-        print(f"  {status} {source}: {len(jobs)} fetched (target: {target})")
-    print(f"\n  Total saved: {len(saved_ids)}")
+    print(f"  Total unique jobs saved: {total_saved}")
     print("="*50)
 
 if __name__ == "__main__":
-    asyncio.run(crawl_all())
+    parser = argparse.ArgumentParser(description="Jobtrue Crawler")
+    parser.add_argument("--source", type=str, help="Specific source to crawl (e.g. LinkedIn, Naukri)")
+    args = parser.parse_args()
+
+    asyncio.run(crawl_all(args.source))

@@ -145,7 +145,7 @@ async def scrape_internshala_page(page, url: str, seen_urls: set) -> list[dict]:
         print(f"  Failed {url.split('/')[-1]}: {e}")
     return jobs
 
-async def fetch_internshala_jobs() -> list[dict]:
+async def fetch_internshala_jobs(limit: int = 800) -> list[dict]:
     all_jobs = []
     seen_urls = set()
 
@@ -166,6 +166,11 @@ async def fetch_internshala_jobs() -> list[dict]:
         await browser.close()
 
     print(f"  Internshala listings: {len(all_jobs)} unique jobs")
+    
+    # NEW: Trim to target limit BEFORE slow enrichment
+    if len(all_jobs) > limit:
+        print(f"  Trimming to target limit: {limit} jobs")
+        all_jobs = all_jobs[:limit]
 
     # ── Enrich with full details from individual job pages ──────
     print(f"  Enriching {len(all_jobs)} jobs with detail pages...")
