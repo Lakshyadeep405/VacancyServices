@@ -98,6 +98,14 @@ export async function POST(req: Request) {
       profileType = recoveredRole as "candidate" | "recruiter";
       const tableName = profileType === "candidate" ? "candidates" : "recruiters";
       
+      // ENSURE: The user record exists in public.users first (common FK constraint)
+      await supabaseAdmin.from("users").upsert({
+        id: user.id,
+        email: user.email,
+        role: profileType,
+        full_name: recoveredName || firstName
+      }, { onConflict: "id" });
+
       const insertData: any = {
         user_id: user.id,
       };
