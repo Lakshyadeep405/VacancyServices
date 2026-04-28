@@ -90,7 +90,8 @@ export async function POST(req: NextRequest) {
         resumeSkills,
         job.skills_required || [],
         experienceYears,
-        job.experience_required || ""
+        job.experience_required || "",
+        job.id
       );
 
       results[job.id] = scoreResult;

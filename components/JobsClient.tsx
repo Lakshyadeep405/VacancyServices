@@ -60,21 +60,27 @@ export default function JobsClient({
   useEffect(() => {
     if (!candidateId || !jobs.length) return;
     
-    const unscored = jobs.filter(j => !scores[j.id]);
+    // 1. Identify jobs that need scoring
+    // We score if there's NO score, OR if it's the old '64%' default trap
+    const unscored = jobs.filter(j => {
+      const existing = scores[j.id];
+      return !existing || existing.score === 64;
+    });
+    
     if (unscored.length === 0) return;
     
     setAnalyzing(true);
 
     const analyzeAll = async () => {
       try {
-        // 1. Ensure skills are extracted (returns instantly if already extracted)
+        // 2. Ensure skills are extracted (returns instantly if already extracted)
         await fetch("/api/extract-resume-skills", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ candidateId }),
         });
 
-        // 2. Compute scores for all unscored jobs at once (pure math, instant)
+        // 3. Compute scores for all unscored jobs at once (pure math, instant)
         const jobIds = unscored.map(j => j.id);
         const res = await fetch("/api/compute-score", {
           method: "POST",
