@@ -174,7 +174,7 @@ If a field is not found, use null. Return JSON only, no explanation."""
 
     try:
         resp = _gemini.models.generate_content(
-            model="gemini-2.0-flash",
+            model="gemini-1.5-flash",
             contents=prompt
         )
         raw = resp.text.strip()
