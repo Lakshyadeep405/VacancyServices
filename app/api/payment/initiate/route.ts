@@ -52,14 +52,14 @@ export async function POST(req: Request) {
     // Try candidate first (using admin to bypass RLS)
     const { data: candidate } = await supabaseAdmin
       .from("candidates")
-      .select("id, full_name, phone")
+      .select("id, name, phone")
       .eq("user_id", user.id)
       .single();
 
     if (candidate) {
       profileId = candidate.id;
       profileType = "candidate";
-      firstName = candidate.full_name || firstName;
+      firstName = candidate.name || firstName;
       phone = candidate.phone || phone;
     } else {
       // Try recruiter (using admin to bypass RLS)
@@ -103,7 +103,6 @@ export async function POST(req: Request) {
         id: user.id,
         email: user.email,
         role: profileType,
-        full_name: recoveredName || firstName
       }, { onConflict: "id" });
 
       if (userSyncError) {
@@ -116,7 +115,7 @@ export async function POST(req: Request) {
       };
 
       if (profileType === "candidate") {
-        insertData.full_name = recoveredName || firstName;
+        insertData.name = recoveredName || firstName;
       } else {
         insertData.company_name = recoveredName || "Company";
       }
@@ -136,13 +135,13 @@ export async function POST(req: Request) {
         // If it failed because it already exists (race condition), try fetching one last time
         const { data: retryProfile, error: retryError } = await supabaseAdmin
           .from(tableName)
-          .select("id, full_name, company_name")
+          .select("id, name, company_name")
           .eq("user_id", user.id)
           .maybeSingle();
         
         if (retryProfile) {
           profileId = retryProfile.id;
-          firstName = (retryProfile.full_name || retryProfile.company_name || firstName).split(" ")[0];
+          firstName = (retryProfile.name || retryProfile.company_name || firstName).split(" ")[0];
           console.log(`Recovered ${profileType} profile on retry:`, profileId);
         } else {
            console.error("Retry also failed:", retryError);
