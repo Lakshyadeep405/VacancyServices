@@ -30,7 +30,7 @@ def _parse_retry_after(error_msg: str) -> float:
 def _call_gemini(prompt: str) -> str:
     """Synchronous Gemini call — runs in thread executor."""
     response = gemini_client.models.generate_content(
-        model="gemini-2.0-flash-exp",
+        model="gemini-2.0-flash-001",
         contents=prompt,
     )
     return response.text.strip()
