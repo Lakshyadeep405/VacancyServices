@@ -120,11 +120,24 @@ export async function POST(req: Request) {
         console.log(`Auto-created ${profileType} profile:`, profileId);
       } else {
         console.error(`Failed to auto-create ${tableName}:`, createError);
+        // If it failed because it already exists (race condition), try fetching one last time
+        const { data: retryProfile } = await supabaseAdmin
+          .from(tableName)
+          .select("id, full_name, company_name")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        
+        if (retryProfile) {
+          profileId = retryProfile.id;
+          firstName = (retryProfile.full_name || retryProfile.company_name || firstName).split(" ")[0];
+          console.log(`Recovered ${profileType} profile on retry:`, profileId);
+        }
       }
     }
 
     if (!profileId || !profileType) {
-      return NextResponse.json({ error: "User profile not found. Please try logging out and in again." }, { status: 404 });
+      console.error("Critical: Profile still missing after auto-creation attempt for user", user.id);
+      return NextResponse.json({ error: "User profile setup is incomplete. Please try logging out and in again to re-sync your account." }, { status: 404 });
     }
 
     const merchantKey = process.env.PAYU_MERCHANT_KEY;
@@ -150,8 +163,8 @@ export async function POST(req: Request) {
     const hashString = `${merchantKey}|${txnId}|${amount}|${productInfo}|${firstName}|${email}|||||||||||${salt}`;
     const hash = crypto.createHash("sha512").update(hashString).digest("hex");
 
-    // Create a pending subscription record
-    const insertData: any = {
+    // Create a pending subscription record - FIXED: Use supabaseAdmin to bypass RLS
+    const subInsertData: any = {
       plan: plan,
       amount: parseFloat(amount),
       payu_txn_id: txnId,
@@ -160,16 +173,16 @@ export async function POST(req: Request) {
     };
     
     if (profileType === "candidate") {
-      insertData.candidate_id = profileId;
+      subInsertData.candidate_id = profileId;
     } else {
-      insertData.recruiter_id = profileId;
+      subInsertData.recruiter_id = profileId;
     }
 
-    const { error: subError } = await supabase.from("subscriptions").insert(insertData);
+    const { error: subError } = await supabaseAdmin.from("subscriptions").insert(subInsertData);
 
     if (subError) {
       console.error("Subscription record error:", subError);
-      return NextResponse.json({ error: "Failed to create transaction record" }, { status: 500 });
+      return NextResponse.json({ error: "Failed to create transaction record: " + subError.message }, { status: 500 });
     }
 
     return NextResponse.json({
