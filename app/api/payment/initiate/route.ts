@@ -99,12 +99,17 @@ export async function POST(req: Request) {
       const tableName = profileType === "candidate" ? "candidates" : "recruiters";
       
       // ENSURE: The user record exists in public.users first (common FK constraint)
-      await supabaseAdmin.from("users").upsert({
+      const { error: userSyncError } = await supabaseAdmin.from("users").upsert({
         id: user.id,
         email: user.email,
         role: profileType,
         full_name: recoveredName || firstName
       }, { onConflict: "id" });
+
+      if (userSyncError) {
+        console.error("User sync error:", userSyncError);
+        return NextResponse.json({ error: "Failed to sync user account: " + userSyncError.message }, { status: 500 });
+      }
 
       const insertData: any = {
         user_id: user.id,
@@ -124,12 +129,12 @@ export async function POST(req: Request) {
 
       if (newProfile) {
         profileId = newProfile.id;
-        firstName = recoveredName.split(" ")[0] || firstName;
+        firstName = (recoveredName || firstName).split(" ")[0];
         console.log(`Auto-created ${profileType} profile:`, profileId);
       } else {
         console.error(`Failed to auto-create ${tableName}:`, createError);
         // If it failed because it already exists (race condition), try fetching one last time
-        const { data: retryProfile } = await supabaseAdmin
+        const { data: retryProfile, error: retryError } = await supabaseAdmin
           .from(tableName)
           .select("id, full_name, company_name")
           .eq("user_id", user.id)
@@ -139,13 +144,17 @@ export async function POST(req: Request) {
           profileId = retryProfile.id;
           firstName = (retryProfile.full_name || retryProfile.company_name || firstName).split(" ")[0];
           console.log(`Recovered ${profileType} profile on retry:`, profileId);
+        } else {
+           console.error("Retry also failed:", retryError);
+           return NextResponse.json({ 
+             error: `Failed to create ${profileType} profile. DB Error: ${createError?.message || "Unknown error"}` 
+           }, { status: 500 });
         }
       }
     }
 
     if (!profileId || !profileType) {
-      console.error("Critical: Profile still missing after auto-creation attempt for user", user.id);
-      return NextResponse.json({ error: "User profile setup is incomplete. Please try logging out and in again to re-sync your account." }, { status: 404 });
+      return NextResponse.json({ error: "User profile setup is incomplete. Please try logging out and in again." }, { status: 404 });
     }
 
     const merchantKey = process.env.PAYU_MERCHANT_KEY;
