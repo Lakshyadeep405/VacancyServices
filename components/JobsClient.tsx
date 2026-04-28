@@ -13,6 +13,7 @@ interface Props {
   totalCount: number;
   currentPage: number;
   savedJobIds?: string[];
+  appliedJobIds?: string[];
 }
 
 export default function JobsClient({ 
@@ -22,7 +23,8 @@ export default function JobsClient({
   initialSearch,
   totalCount,
   currentPage,
-  savedJobIds = []
+  savedJobIds = [],
+  appliedJobIds = []
 }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -30,11 +32,29 @@ export default function JobsClient({
   const [analyzing, setAnalyzing] = useState(false);
   const [search, setSearch] = useState(initialSearch);
   const [analyzed, setAnalyzed] = useState(0);
+  const [sortBy, setSortBy] = useState("newest"); // newest, oldest, match
 
   // Update local scores when props change (for pagination)
   useEffect(() => {
     setScores(prev => ({ ...prev, ...initial }));
   }, [initial]);
+
+  // ══════ SORTING LOGIC ══════
+  const sortedJobs = useMemo(() => {
+    const list = [...jobs];
+    if (sortBy === "match") {
+      return list.sort((a, b) => {
+        const scoreA = scores[a.id]?.score || 0;
+        const scoreB = scores[b.id]?.score || 0;
+        return scoreB - scoreA;
+      });
+    } else if (sortBy === "oldest") {
+      return list.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+    } else if (sortBy === "newest") {
+      return list.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+    }
+    return list;
+  }, [jobs, scores, sortBy]);
 
   // ══════ AUTOMATIC SCORING (SMART) ══════
   useEffect(() => {
@@ -164,6 +184,19 @@ export default function JobsClient({
             <option value="Data">Data & AI</option>
             <option value="Product">Product</option>
           </select>
+
+          <div className="h-6 w-[1px] bg-slate-200 mx-1 hidden lg:block" />
+
+          <select 
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+            className="bg-white hover:bg-slate-50 text-slate-700 shadow-sm border border-slate-200 rounded-full px-4 py-1.5 lg:py-2 flex items-center gap-2 transition-all appearance-none outline-none focus:border-electric cursor-pointer text-[12px] lg:text-[13px] font-bold min-w-[120px]"
+            style={{ paddingRight: '2.5rem', backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 0.8rem center', backgroundSize: '1.2em' }}
+          >
+            <option value="newest">Newest First</option>
+            <option value="oldest">Oldest First</option>
+            <option value="match">Best Match</option>
+          </select>
         </div>
         
         {totalCount > 0 && (
@@ -184,8 +217,8 @@ export default function JobsClient({
 
       {/* ══════ MAIN LAYOUT ══════ */}
       <div className="flex flex-col gap-6 w-full max-w-5xl">
-        {jobs.length > 0 ? (
-          jobs.map(job => (
+        {sortedJobs.length > 0 ? (
+          sortedJobs.map(job => (
             <JobCard 
               key={job.id} 
               job={job} 

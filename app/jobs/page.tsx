@@ -29,6 +29,7 @@ export default async function JobsIndexPage({ searchParams }: PageProps) {
   let candidateId: string | null = null;
   let matchScores: Record<string, MatchScore> = {};
   let savedJobIds: string[] = [];
+  let appliedJobIds: string[] = [];
 
   // 1. Get Candidate & Existings Scores
   if (user) {
@@ -40,9 +41,8 @@ export default async function JobsIndexPage({ searchParams }: PageProps) {
 
     if (candidate) {
       candidateId = candidate.id;
-      // We only fetch scores for the jobs we might actually show (recent/relevant)
-      // On the server, we will use a JOIN instead for better performance
-
+      
+      // Fetch saved jobs
       const { data: savedJobs } = await supabase
         .from("saved_jobs")
         .select("job_id")
@@ -50,6 +50,16 @@ export default async function JobsIndexPage({ searchParams }: PageProps) {
       
       if (savedJobs) {
         savedJobIds = savedJobs.map(sj => sj.job_id);
+      }
+
+      // Fetch applied jobs (to hide them)
+      const { data: appliedJobs } = await supabase
+        .from("auto_applications")
+        .select("job_id")
+        .eq("candidate_id", candidateId);
+      
+      if (appliedJobs) {
+        appliedJobIds = appliedJobs.map(aj => aj.job_id);
       }
     }
   }
@@ -61,6 +71,11 @@ export default async function JobsIndexPage({ searchParams }: PageProps) {
     .select("*", { count: "exact" })
     .eq("is_active", true)
     .or("expires_at.is.null,expires_at.gt.now()");
+
+  // Hide applied jobs if logged in to show "fresh" content
+  if (appliedJobIds.length > 0) {
+    supabaseQuery = supabaseQuery.not("id", "in", `(${appliedJobIds.join(",")})`);
+  }
 
   // Sanitize search params
   const sanitizeParam = (param: string) => param.replace(/[%_]/g, '');
@@ -85,8 +100,10 @@ export default async function JobsIndexPage({ searchParams }: PageProps) {
   }
 
   // Fetch jobs for the current page
+  // Stable sorting: newest first, then by ID to prevent duplicates during pagination
   const { data: jobs, error, count } = await supabaseQuery
     .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
     .range(from, to);
 
   if (error) console.error("Jobs fetch error:", error);
@@ -126,6 +143,7 @@ export default async function JobsIndexPage({ searchParams }: PageProps) {
       totalCount={count || 0}
       currentPage={page}
       savedJobIds={savedJobIds}
+      appliedJobIds={appliedJobIds}
     />
   );
 }
