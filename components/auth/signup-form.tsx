@@ -20,14 +20,11 @@ export default function SignupForm() {
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${location.origin}/auth/callback`,
+          redirectTo: `${location.origin}/auth/callback?role=${role}`,
           queryParams: {
             access_type: 'offline',
             prompt: 'consent',
           },
-          data: {
-            role: role
-          }
         },
       });
       if (oauthError) throw oauthError;

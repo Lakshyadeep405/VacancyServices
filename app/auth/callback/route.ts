@@ -54,10 +54,12 @@ export async function GET(request: Request) {
         // EXISTING USER: Always use their stored role (prevents role injection)
         userRole = existingUser.role;
       } else {
-        // NEW USER: Use role from user_metadata (set during signup), NOT from URL params
-        // This prevents malicious role injection via ?role= parameter
+        // NEW USER: Prefer role from user_metadata, fallback to URL param from signup form
         const metadataRole = user.user_metadata?.role;
-        userRole = VALID_ROLES.includes(metadataRole) ? metadataRole : 'candidate';
+        const urlRole = requestUrl.searchParams.get('role');
+        
+        const rawRole = metadataRole || urlRole;
+        userRole = VALID_ROLES.includes(rawRole) ? rawRole : 'candidate';
 
         // Insert new user record
         const { error: insertError } = await supabaseAdmin.from('users').insert({
