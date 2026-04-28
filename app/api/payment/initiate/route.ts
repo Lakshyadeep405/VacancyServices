@@ -171,8 +171,8 @@ export async function POST(req: Request) {
     const surl = `${baseUrl}/api/payment/webhook`;
     const furl = `${baseUrl}/api/payment/webhook`; 
 
-    // Hash calculation: key|txnid|amount|productinfo|firstname|email|||||||||||salt
-    const hashString = `${merchantKey}|${txnId}|${amount}|${productInfo}|${firstName}|${email}|||||||||||${salt}`;
+    // Hash calculation: key|txnid|amount|productinfo|firstname|email|udf1|udf2|udf3|udf4|udf5|udf6|udf7|udf8|udf9|udf10|salt
+    const hashString = `${merchantKey}|${txnId}|${amount}|${productInfo}|${firstName}|${email}|${plan}||||||||||${salt}`;
     const hash = crypto.createHash("sha512").update(hashString).digest("hex");
 
     // Create a pending subscription record - FIXED: Use supabaseAdmin to bypass RLS
