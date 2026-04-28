@@ -26,12 +26,9 @@ import requests as _requests
 
 from bs4 import BeautifulSoup
 from playwright.async_api import async_playwright, Page
-from groq import Groq
 from dotenv import load_dotenv
 
 load_dotenv()
-
-_groq = Groq(api_key=os.environ["GROQ_API_KEY"])
 
 # ─── User agent pool (real Chrome versions) ────────────────────
 USER_AGENTS = [
@@ -153,40 +150,36 @@ def _clean_html(html: str) -> str:
     return text[:8000]
 
 
-def _ai_extract_job(text: str, url: str = "") -> dict:
-    """Use Groq to extract full job details from page text."""
-    prompt = f"""Extract job details from this page. Return ONLY a valid JSON object.
+from llm_utils import llm_manager
 
-Fields to extract:
+async def _ai_extract_job(text: str, url: str = "") -> dict:
+    """Use Groq to extract full job details from page text."""
+    prompt = f"""Extract job details from this page. Return ONLY JSON.
+
+Fields:
 - title (string)
 - company (string or null)
-- description (string, full job description — all responsibilities & requirements)  
-- skills_required (array of strings, max 15)
-- experience_required (string or null, e.g. "2-5 years")
+- description (string, full job description)  
+- skills_required (array of strings)
+- experience_required (string or null)
 - salary_range (string or null)
 - city (string or null)
-- employment_type (string or null, e.g. "Full-time", "Internship")
+- employment_type (string or null)
 
-PAGE CONTENT:
-{text}
+CONTENT:
+{text[:6000]}
 
-If a field is not found, use null. Return JSON only, no explanation."""
+Return JSON object only."""
 
     try:
-        response = _groq.chat.completions.create(
-            model="llama-3.1-8b-instant",
-            messages=[{"role": "user", "content": prompt}],
-            temperature=0.1,
-            max_tokens=1500,
+        res_text = await llm_manager.call_groq(
+            prompt=prompt,
+            system_prompt="You extract job details from web page text. Output ONLY valid JSON.",
+            max_tokens=1000,
+            json_mode=True
         )
-        raw = response.choices[0].message.content.strip()
-        # Strip markdown fences
-        if "```" in raw:
-            raw = re.sub(r"```(?:json)?", "", raw).strip()
-        match = re.search(r'\{[\s\S]*\}', raw)
-        if match:
-            import json
-            return json.loads(match.group(0))
+        if res_text:
+            return llm_manager.parse_json(res_text) or {}
     except Exception as e:
         print(f"    [ai_extract] failed: {e}")
     return {}
@@ -313,7 +306,7 @@ async def fetch_job_details(
                     return result
                 # Parser found nothing — try AI
                 text = _clean_html(html)
-                ai_result = _ai_extract_job(text, url)
+                ai_result = await _ai_extract_job(text, url)
                 if ai_result.get("description"):
                     return ai_result
 
@@ -328,7 +321,7 @@ async def fetch_job_details(
                         return result
                     # AI on Wayback content
                     text = _clean_html(html)
-                    ai_result = _ai_extract_job(text, url)
+                    ai_result = await _ai_extract_job(text, url)
                     if ai_result.get("description"):
                         return ai_result
 

@@ -2,56 +2,42 @@ import os
 import asyncio
 import json
 import random
-from groq import Groq
 from supabase import create_client
 from dotenv import load_dotenv
-from concurrent.futures import ThreadPoolExecutor
 
 load_dotenv()
-
 supabase = create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_ROLE_KEY"])
-groq_client = Groq(api_key=os.environ["GROQ_API_KEY"])
 
-# Use verified active models
-MODELS = ["llama-3.1-8b-instant", "llama-3.3-70b-versatile"]
-SEM = asyncio.Semaphore(6) # 2 per model
-EXECUTOR = ThreadPoolExecutor(max_workers=6)
+from llm_utils import llm_manager
 
-async def extract_skills_for_job(job, model_name):
-    async with SEM:
-        await asyncio.sleep(2.0) # Small delay to be safe
-        prompt = f"""Extract technical skills from this job description. 
+async def extract_skills_for_job(job):
+    prompt = f"""Extract technical skills from this job description. 
 Return ONLY a JSON array of strings (max 10).
 
 Title: {job.get('title')}
 Description: {job.get('description', '')[:500]}
 
 JSON array:"""
-        try:
-            loop = asyncio.get_running_loop()
-            response = await loop.run_in_executor(
-                EXECUTOR,
-                lambda: groq_client.chat.completions.create(
-                    model=model_name,
-                    messages=[{"role": "user", "content": prompt}],
-                    temperature=0.1,
-                    max_tokens=200,
-                )
-            )
-            text = response.choices[0].message.content.strip()
-            if "```" in text:
-                text = text.split("```")[1].replace("json", "").strip()
-            skills = json.loads(text)
-            
-            supabase.table("jobs").update({"skills_required": skills}).eq("id", job["id"]).execute()
-            print(f"  ✅ [{model_name[:5]}] {job['title'][:30]}")
-            return True
-        except Exception as e:
-            if "429" in str(e):
-                print(f"  ⚠️ Rate limit on {model_name}")
-            else:
-                print(f"  ❌ {job.get('title', 'Unknown')[:30]}: {e}")
+    try:
+        text = await llm_manager.call_groq(
+            prompt=prompt,
+            system_prompt="You extract skills from job descriptions. Output ONLY a valid JSON array.",
+            max_tokens=200,
+            json_mode=True
+        )
+        
+        if not text:
             return False
+            
+        skills = llm_manager.parse_json(text)
+        if skills and isinstance(skills, list):
+            supabase.table("jobs").update({"skills_required": skills}).eq("id", job["id"]).execute()
+            print(f"  ✅ {job['title'][:30]}")
+            return True
+        return False
+    except Exception as e:
+        print(f"  ❌ {job.get('title', 'Unknown')[:30]}: {e}")
+        return False
 
 async def main():
     while True:
@@ -61,11 +47,10 @@ async def main():
             print("No more jobs to enrich!")
             break
             
-        print(f"Enriching batch of {len(jobs)} with {len(MODELS)} models...")
+        print(f"Enriching batch of {len(jobs)} jobs...")
         tasks = []
-        for i, job in enumerate(jobs):
-            model = MODELS[i % len(MODELS)]
-            tasks.append(extract_skills_for_job(job, model))
+        for job in jobs:
+            tasks.append(extract_skills_for_job(job))
         
         await asyncio.gather(*tasks)
         print("Batch complete. Continuing...")

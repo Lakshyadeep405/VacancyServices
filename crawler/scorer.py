@@ -7,7 +7,6 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-groq_client = Groq(api_key=os.environ["GROQ_API_KEY"])
 supabase = create_client(
     os.environ["SUPABASE_URL"],
     os.environ["SUPABASE_SERVICE_ROLE_KEY"]
@@ -15,47 +14,39 @@ supabase = create_client(
 
 GROQ_SEM = asyncio.Semaphore(3)  # 10 concurrent calls
 
+from llm_utils import llm_manager
+
 async def compute_score_async(candidate: dict, job: dict) -> dict | None:
     async with GROQ_SEM:
         try:
-            resume_text = candidate.get("resume_text", "")[:3000]
-            prompt = f"""You are a job matching AI. Analyze this resume against this job.
+            resume_text = candidate.get("resume_text", "")[:2500]
+            job_desc = job.get("description", "")[:1200]
+            
+            prompt = f"""Match this resume to this job. Return ONLY JSON.
 Resume: {resume_text}
 Job Title: {job.get("title")}
-Job Description: {job.get("description", "")}
+Job Description: {job_desc}
 Required Skills: {job.get("skills_required", [])}
-Return ONLY valid JSON, no explanation, no markdown:
+
+Output:
 {{
   "score": integer 0-100,
-  "matched_skills": ["skill1", "skill2"],
-  "missing_skills": ["skill1", "skill2"],
-  "one_line_reason": "max 100 chars explanation"
+  "matched_skills": ["skill1"],
+  "missing_skills": ["skill2"],
+  "one_line_reason": "max 100 chars"
 }}"""
 
-            loop = asyncio.get_running_loop()
-            for attempt in range(3):
-                try:
-                    response = await loop.run_in_executor(
-                        None,
-                        lambda: groq_client.chat.completions.create(
-                            model="llama-3.1-8b-instant",
-                            messages=[{"role": "user", "content": prompt}],
-                            temperature=0.1,
-                            max_tokens=300,
-                        )
-                    )
-                    break
-                except Exception as re:
-                    if "429" in str(re) and attempt < 2:
-                        await asyncio.sleep(3)
-                        continue
-                    raise re
-            text = response.choices[0].message.content.strip()
-            if "```" in text:
-                text = text.split("```")[1]
-                if text.startswith("json"):
-                    text = text[4:]
-            return json.loads(text.strip())
+            text = await llm_manager.call_groq(
+                prompt=prompt,
+                system_prompt="You are a job matching AI. Output ONLY valid JSON.",
+                max_tokens=400,
+                json_mode=True
+            )
+            
+            if not text:
+                return None
+                
+            return llm_manager.parse_json(text)
         except Exception as e:
             print(f"  Score error: {e}")
             return None
@@ -87,12 +78,12 @@ async def score_jobs_async(job_ids: list[str]):
                 supabase.table("match_scores").upsert({
                     "candidate_id": candidate["id"],
                     "job_id": job["id"],
-                    "score": score_data["score"],
-                    "matched_skills": score_data["matched_skills"],
-                    "missing_skills": score_data["missing_skills"],
-                    "one_line_reason": score_data["one_line_reason"]
+                    "score": score_data.get("score", 0),
+                    "matched_skills": score_data.get("matched_skills", []),
+                    "missing_skills": score_data.get("missing_skills", []),
+                    "one_line_reason": score_data.get("one_line_reason", "No reason provided")
                 }, on_conflict="candidate_id,job_id").execute()
-                print(f"  ✅ {job['title'][:30]} = {score_data['score']}%")
+                print(f"  ✅ {job['title'][:30]} = {score_data.get('score', 0)}%")
             except Exception as e:
                 print(f"  DB error: {e}")
 
@@ -110,32 +101,44 @@ def score_new_jobs(job_ids: list[str]):
         asyncio.run(score_jobs_async(job_ids))
 
 def compute_score(candidate: dict, job: dict) -> dict | None:
-    try:
-        resume_text = candidate.get("resume_text", "")[:3000]
-        prompt = f"""You are a job matching AI. Analyze this resume against this job.
+    # Synchronous version using same logic
+    resume_text = candidate.get("resume_text", "")[:2500]
+    job_desc = job.get("description", "")[:1200]
+    
+    prompt = f"""Match this resume to this job. Return ONLY JSON.
 Resume: {resume_text}
 Job Title: {job.get("title")}
-Job Description: {job.get("description", "")}
+Job Description: {job_desc}
 Required Skills: {job.get("skills_required", [])}
-Return ONLY valid JSON, no explanation, no markdown:
-{{
-  "score": integer 0-100,
-  "matched_skills": ["skill1", "skill2"],
-  "missing_skills": ["skill1", "skill2"],
-  "one_line_reason": "max 100 chars explanation"
-}}"""
-        response = groq_client.chat.completions.create(
-            model="llama-3.1-8b-instant",
-            messages=[{"role": "user", "content": prompt}],
-            temperature=0.1,
-            max_tokens=500,
-        )
-        text = response.choices[0].message.content.strip()
-        if "```" in text:
-            text = text.split("```")[1]
-            if text.startswith("json"):
-                text = text[4:]
-        return json.loads(text.strip())
+
+Output format: {{"score": 0-100, "matched_skills": [], "missing_skills": [], "one_line_reason": ""}}"""
+
+    # We use a trick to run the async call synchronously since llm_manager is async-first
+    # But wait, llm_manager has a thread pool executor.
+    try:
+        # For simplicity in this sync function, we'll use a simplified version or the singleton
+        # But since this is a crawler, we mostly use the async version.
+        # Let's just make a blocking call to the groq client directly if needed, or use the loop.
+        import asyncio
+        try:
+            loop = asyncio.get_event_loop()
+            if loop.is_running():
+                # This is tricky in a running loop. 
+                # Let's use the groq_client directly with basic retry if we are in a sync context.
+                from groq import Groq
+                client = Groq(api_key=os.environ.get("GROQ_API_KEY"))
+                resp = client.chat.completions.create(
+                    model="llama-3.1-8b-instant",
+                    messages=[{"role": "user", "content": prompt}],
+                    temperature=0.1,
+                    max_tokens=400,
+                )
+                text = resp.choices[0].message.content.strip()
+                return llm_manager.parse_json(text)
+            else:
+                return loop.run_until_complete(llm_manager.call_groq(prompt, json_mode=True))
+        except:
+            return None
     except Exception as e:
         print(f"Score error: {e}")
         return None
