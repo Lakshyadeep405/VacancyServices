@@ -1,9 +1,4 @@
-import os
-import json
-from supabase import create_client
-from dotenv import load_dotenv
-from google import genai
-
+from groq import Groq
 load_dotenv()
 
 supabase = create_client(
@@ -11,7 +6,7 @@ supabase = create_client(
     os.environ["SUPABASE_SERVICE_ROLE_KEY"]
 )
 
-gemini_client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+groq_client = Groq(api_key=os.environ["GROQ_API_KEY"])
 
 CATEGORIES = [
     "Software Engineering", "Data Science", "Product Management",
@@ -22,7 +17,7 @@ CATEGORIES = [
 ]
 
 def categorize_jobs_batch(jobs: list[dict]) -> list[dict]:
-    """Use Gemini to categorize a batch of jobs."""
+    """Use Groq to categorize a batch of jobs."""
     if not jobs:
         return jobs
     
@@ -41,11 +36,13 @@ Return ONLY a JSON array like:
 
 One entry per job, same order."""
 
-        response = gemini_client.models.generate_content(
-            model="gemini-1.5-flash-002",
-            contents=prompt
+        response = groq_client.chat.completions.create(
+            model="llama-3.1-8b-instant",
+            messages=[{"role": "user", "content": prompt}],
+            temperature=0.1,
+            max_tokens=1000,
         )
-        text = response.text.strip()
+        text = response.choices[0].message.content.strip()
         if "```" in text:
             text = text.split("```")[1]
             if text.startswith("json"):

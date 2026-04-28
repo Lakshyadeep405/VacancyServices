@@ -154,7 +154,7 @@ def _clean_html(html: str) -> str:
 
 
 def _ai_extract_job(text: str, url: str = "") -> dict:
-    """Use Gemini to extract full job details from page text."""
+    """Use Groq to extract full job details from page text."""
     prompt = f"""Extract job details from this page. Return ONLY a valid JSON object.
 
 Fields to extract:
@@ -173,11 +173,13 @@ PAGE CONTENT:
 If a field is not found, use null. Return JSON only, no explanation."""
 
     try:
-        resp = _gemini.models.generate_content(
-            model="gemini-1.5-flash-002",
-            contents=prompt
+        response = _groq.chat.completions.create(
+            model="llama-3.1-8b-instant",
+            messages=[{"role": "user", "content": prompt}],
+            temperature=0.1,
+            max_tokens=1500,
         )
-        raw = resp.text.strip()
+        raw = response.choices[0].message.content.strip()
         # Strip markdown fences
         if "```" in raw:
             raw = re.sub(r"```(?:json)?", "", raw).strip()
