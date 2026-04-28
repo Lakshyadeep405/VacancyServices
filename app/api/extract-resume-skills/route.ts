@@ -114,6 +114,19 @@ Return: ["skill1", "skill2", ...] max 30 skills`,
       if (error) {
         console.error("Error updating resume_skills:", error);
       }
+
+      // Automatically trigger scoring for all jobs now that we have skills
+      try {
+        const baseUrl = req.headers.get("origin") || req.headers.get("referer") || "http://localhost:3000";
+        const actualUrl = baseUrl.endsWith("/") ? baseUrl.slice(0, -1) : baseUrl;
+        await fetch(`${actualUrl}/api/score-all-jobs`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ candidateId }),
+        });
+      } catch (scoreErr) {
+        console.error("Preemptive scoring failed:", scoreErr);
+      }
     }
 
     return NextResponse.json({ success: true, skills: skillsArray });

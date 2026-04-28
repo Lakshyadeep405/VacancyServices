@@ -66,11 +66,24 @@ export default async function JobsIndexPage({ searchParams }: PageProps) {
 
   // 2. High-Performance Query with Server-side Search
   // Step 1: Fetch the Jobs
-  let supabaseQuery = supabase
-    .from("jobs")
-    .select("*", { count: "exact" })
-    .eq("is_active", true)
-    .or("expires_at.is.null,expires_at.gt.now()");
+  let supabaseQuery;
+  
+  if (candidateId) {
+    // For logged in users, use the view that includes their match scores
+    supabaseQuery = supabase
+      .from("jobs_with_scores")
+      .select("*", { count: "exact" })
+      .eq("is_active", true)
+      .or(`match_candidate_id.eq.${candidateId},match_candidate_id.is.null`)
+      .or("expires_at.is.null,expires_at.gt.now()");
+  } else {
+    // For guests, use the standard jobs table
+    supabaseQuery = supabase
+      .from("jobs")
+      .select("*", { count: "exact" })
+      .eq("is_active", true)
+      .or("expires_at.is.null,expires_at.gt.now()");
+  }
 
   // Hide applied jobs if logged in to show "fresh" content
   if (appliedJobIds.length > 0) {
@@ -100,11 +113,39 @@ export default async function JobsIndexPage({ searchParams }: PageProps) {
   }
 
   // Fetch jobs for the current page
-  // Stable sorting: newest first, then by ID to prevent duplicates during pagination
-  const { data: jobs, error, count } = await supabaseQuery
-    .order("created_at", { ascending: false })
-    .order("id", { ascending: false })
+  // LOGIC: If candidate is logged in, sort by Match Score DESC, then created_at DESC
+  if (candidateId) {
+    supabaseQuery = supabaseQuery
+      .order("match_score_value", { ascending: false, nullsFirst: false })
+      .order("created_at", { ascending: false });
+  } else {
+    supabaseQuery = supabaseQuery
+      .order("created_at", { ascending: false });
+  }
+
+  const { data: rawJobs, error, count } = await supabaseQuery
+    .order("id", { ascending: false }) // final stable sort
     .range(from, to);
+
+  const jobs = (rawJobs || []).map(j => {
+    // If it's from the view, we need to map the fields back to the Job type format
+    if (candidateId) {
+       const jobId = (j as any).id;
+       // Map view scores back into matchScores map for the client
+       if ((j as any).match_score_value !== null) {
+         matchScores[jobId] = {
+           job_id: jobId,
+           candidate_id: (j as any).match_candidate_id,
+           score: (j as any).match_score_value,
+           one_line_reason: (j as any).match_reason,
+           matched_skills: (j as any).match_skills_matched,
+           missing_skills: (j as any).match_skills_missing,
+           computed_at: (j as any).computed_at
+         };
+       }
+    }
+    return j;
+  });
 
   if (error) console.error("Jobs fetch error:", error);
 
