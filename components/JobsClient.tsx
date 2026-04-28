@@ -32,7 +32,7 @@ export default function JobsClient({
   const [analyzing, setAnalyzing] = useState(false);
   const [search, setSearch] = useState(initialSearch);
   const [analyzed, setAnalyzed] = useState(0);
-  const [sortBy, setSortBy] = useState("newest"); // newest, oldest, match
+  const [sortBy, setSortBy] = useState(candidateId ? "match" : "newest"); // newest, oldest, match
 
   // Update local scores when props change (for pagination)
   useEffect(() => {
