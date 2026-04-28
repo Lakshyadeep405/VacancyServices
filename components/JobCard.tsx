@@ -84,7 +84,7 @@ export default function JobCard({ job, matchScore, showScore = true, isInitially
       onMouseLeave={() => setIsHovered(false)}
     >
       {/* LEFT SIDE: Main Info */}
-      <div className="flex-1 p-5 lg:p-6 flex flex-col justify-between relative">
+      <div className="flex-1 min-w-0 p-5 lg:p-6 flex flex-col justify-between relative">
         <div className="space-y-4">
           <div className="flex items-center justify-between lg:justify-start gap-3">
             <span className="text-slate-500 font-medium text-[10px] lg:text-xs bg-slate-100/80 px-2 py-0.5 rounded flex items-center gap-1">
@@ -94,8 +94,8 @@ export default function JobCard({ job, matchScore, showScore = true, isInitially
           </div>
           
           {/* Title & Company */}
-          <div>
-            <div className="flex items-start gap-3 lg:gap-4">
+          <div className="min-w-0">
+            <div className="flex items-start gap-3 lg:gap-4 min-w-0">
               <div className="w-10 h-10 lg:w-12 lg:h-12 bg-slate-50 border border-slate-100 rounded-xl flex-shrink-0 mt-1 flex items-center justify-center">
                 <Building className="text-slate-300" size={20} />
               </div>
@@ -105,8 +105,8 @@ export default function JobCard({ job, matchScore, showScore = true, isInitially
                     {job.title}
                   </h3>
                 </Link>
-                <div className="text-xs lg:text-sm text-slate-500 mt-1 flex flex-wrap items-center gap-1.5">
-                  <span className="font-semibold text-slate-700">{job.company}</span>
+                <div className="text-xs lg:text-sm text-slate-500 mt-1 flex flex-wrap items-center gap-1.5 min-w-0">
+                  <span className="font-semibold text-slate-700 truncate max-w-[150px]">{job.company}</span>
                   {job.category && (
                     <>
                       <span>/</span>
@@ -122,12 +122,12 @@ export default function JobCard({ job, matchScore, showScore = true, isInitially
           <div className="grid grid-cols-2 gap-y-3 mt-4 text-sm text-slate-600">
             <div className="flex items-center gap-2">
               <MapPin size={16} className="text-slate-400" />
-              <span>{job.city || "Remote"}</span>
+              <span className="truncate">{job.city || "Remote"}</span>
             </div>
             {job.salary_range && (
               <div className="flex items-center gap-2">
                 <Zap size={16} className="text-slate-400" />
-                <span>{job.salary_range}</span>
+                <span className="truncate">{job.salary_range}</span>
               </div>
             )}
             <div className="flex items-center gap-2">
@@ -137,7 +137,7 @@ export default function JobCard({ job, matchScore, showScore = true, isInitially
             {job.experience_required && (
               <div className="flex items-center gap-2">
                 <Calendar size={16} className="text-slate-400" />
-                <span>{job.experience_required}</span>
+                <span className="truncate">{job.experience_required}</span>
               </div>
             )}
           </div>
@@ -151,7 +151,7 @@ export default function JobCard({ job, matchScore, showScore = true, isInitially
               Why This Job Is A Match
             </h4>
             <p className="text-sm text-slate-600 leading-relaxed">
-              {matchScore.one_line_reason || "Based on your background in technology and specific domain expertise, this role aligns well with your trajectory."}
+              {matchScore.one_line_reason || "Based on your background and domain expertise, this role aligns well with your trajectory."}
             </p>
           </div>
         )}
@@ -188,16 +188,16 @@ export default function JobCard({ job, matchScore, showScore = true, isInitially
         </div>
       </div>
 
-      {/* RIGHT SIDE: Score Panel (Top/Full Width on Mobile) */}
-      <div className="w-full lg:w-[180px] bg-[#222E3A] order-first lg:order-last flex-shrink-0 flex items-center justify-center py-6 lg:py-0 border-b lg:border-b-0 lg:border-l border-slate-800 relative z-10 transition-all">
-        {showScore && matchScore ? (
+      {/* RIGHT SIDE: Score Panel */}
+      <div className="w-full lg:w-[180px] lg:min-w-[180px] bg-[#222E3A] order-first lg:order-last flex-shrink-0 flex items-center justify-center py-6 lg:py-0 border-b lg:border-b-0 lg:border-l border-slate-800 relative z-10 transition-all">
+        {showScore && matchScore && typeof matchScore.score === 'number' ? (
           <ScoreCircle score={matchScore.score} size="md" />
         ) : (
-          <div className="flex flex-col items-center gap-2 lg:gap-3">
-            <div className="w-12 h-12 lg:w-20 lg:h-20 rounded-full border border-dashed border-slate-500 flex items-center justify-center">
-              <div className="w-2 h-2 rounded-full bg-slate-400 animate-ping"></div>
+          <div className="flex flex-col items-center gap-2 lg:gap-3 px-4 text-center">
+            <div className="w-12 h-12 lg:w-16 lg:h-16 rounded-full border-2 border-dashed border-slate-600 flex items-center justify-center">
+              <div className="w-2 h-2 rounded-full bg-[#00E599] animate-ping"></div>
             </div>
-            <span className="text-[9px] lg:text-[10px] text-slate-400 tracking-widest font-bold">ANALYZING</span>
+            <span className="text-[8px] lg:text-[10px] text-slate-400 tracking-[0.2em] font-bold uppercase">Analyzing</span>
           </div>
         )}
       </div>
