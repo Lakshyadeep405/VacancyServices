@@ -4,76 +4,53 @@ import re
 import asyncio
 import time
 from concurrent.futures import ThreadPoolExecutor
-from groq import Groq
 from dotenv import load_dotenv
 from supabase import create_client
+from llm_utils import llm_manager
 
 load_dotenv()
-
-groq_client = Groq(api_key=os.environ["GROQ_API_KEY"])
 supabase = create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_ROLE_KEY"])
 
 # Groq has high limits
 SEM = asyncio.Semaphore(5)
 MAX_RETRIES = 3
-REQUEST_DELAY = 1.0
-EXECUTOR = ThreadPoolExecutor(max_workers=5)
-
-
-def _parse_retry_after(error_msg: str) -> float:
-    """Extract wait time from rate limit error messages."""
-    return 3.0
-
-
-def _call_gemini(prompt: str) -> str:
-    """Synchronous Groq call — runs in thread executor."""
-    response = groq_client.chat.completions.create(
-        model="llama-3.1-8b-instant",
-        messages=[{"role": "user", "content": prompt}],
-        temperature=0.1,
-        max_tokens=500,
-    )
-    return response.choices[0].message.content.strip()
-
-
-def _parse_json_array(text: str) -> list:
-    """Strip markdown fences and parse JSON array."""
-    if "```" in text:
-        text = text.split("```")[1] or text
-        if text.startswith("json"):
-            text = text[4:]
-    # Try to find JSON array in response
-    match = re.search(r'\[[\s\S]*\]', text)
-    if match:
-        text = match.group(0)
-    result = json.loads(text.strip())
-    return result if isinstance(result, list) else []
-
+REQUEST_DELAY = 0.5 # Reduced as llm_manager handles it better
 
 async def extract_skills_for_job(job: dict) -> list[str]:
     """Extract skills for a single job with retry + logging."""
     async with SEM:
-        loop = asyncio.get_running_loop()
-        prompt = f"""Extract required skills from this job posting. Return ONLY a JSON array of skill strings, no explanation.
-Job Title: {job.get("title", "")}
-Description: {(job.get("description", "") or "")[:1500]}
+        prompt = f"""Extract technical skills from this job. Return ONLY a JSON array.
+Title: {job.get("title", "")}
+Description: {(job.get("description", "") or "")[:1200]}
 
-Return format: ["skill1", "skill2", "skill3"]
-Max 15 skills. Include technical skills, soft skills, tools, and technologies."""
+Format: ["skill1", "skill2"] (max 12)"""
 
         for attempt in range(1, MAX_RETRIES + 1):
             try:
-                text = await loop.run_in_executor(EXECUTOR, lambda: _call_gemini(prompt))
-                await asyncio.sleep(REQUEST_DELAY)    # stay under 15 RPM
-                return _parse_json_array(text)
+                text = await llm_manager.call_groq(
+                    prompt=prompt,
+                    system_prompt="You extract skills from job postings. Output ONLY a valid JSON array of strings.",
+                    max_tokens=300,
+                    json_mode=True
+                )
+                
+                if not text:
+                    continue
+
+                skills = llm_manager.parse_json(text)
+                if skills and isinstance(skills, list):
+                    return skills
+                
+                print(f"  ⚠️  [{job['title'][:35]}] invalid JSON response, retrying...")
+                await asyncio.sleep(1)
             except Exception as e:
-                wait = _parse_retry_after(str(e))
                 if attempt < MAX_RETRIES:
-                    print(f"  ⚠️  [{job['title'][:35]}] attempt {attempt} failed — retrying in {wait:.1f}s")
-                    await asyncio.sleep(wait)
+                    print(f"  ⚠️  [{job['title'][:35]}] attempt {attempt} failed: {e}")
+                    await asyncio.sleep(2)
                 else:
-                    print(f"  ❌ [{job['title'][:35]}] all {MAX_RETRIES} attempts failed: {e}")
+                    print(f"  ❌ [{job['title'][:35]}] all {MAX_RETRIES} attempts failed.")
                     return []
+        return []
 
 
 async def extract_skills_batch(jobs: list[dict]) -> list[str]:

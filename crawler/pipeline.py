@@ -11,15 +11,7 @@ supabase = create_client(
     os.environ["SUPABASE_SERVICE_ROLE_KEY"]
 )
 
-groq_client = Groq(api_key=os.environ["GROQ_API_KEY"])
-
-CATEGORIES = [
-    "Software Engineering", "Data Science", "Product Management",
-    "Design", "Marketing", "Finance", "Operations", "Sales",
-    "Human Resources", "Legal", "Healthcare", "Education",
-    "Engineering", "Customer Service", "Content & Media",
-    "Business Development", "Consulting", "Research", "Other"
-]
+from llm_utils import llm_manager
 
 def categorize_jobs_batch(jobs: list[dict]) -> list[dict]:
     """Use Groq to categorize a batch of jobs."""
@@ -36,28 +28,27 @@ def categorize_jobs_batch(jobs: list[dict]) -> list[dict]:
 Jobs:
 {json.dumps(job_list, ensure_ascii=False)}
 
-Return ONLY a JSON array like:
-[{{"index": 0, "category": "Software Engineering"}}, ...]
+Return ONLY a JSON array: [{{"index": 0, "category": "Software Engineering"}}, ...]"""
 
-One entry per job, same order."""
-
-        response = groq_client.chat.completions.create(
-            model="llama-3.1-8b-instant",
-            messages=[{"role": "user", "content": prompt}],
-            temperature=0.1,
+        text = llm_manager.call_groq_sync(
+            prompt=prompt,
+            system_prompt="You categorize job listings. Output ONLY a valid JSON array.",
             max_tokens=1000,
+            json_mode=True
         )
-        text = response.choices[0].message.content.strip()
-        if "```" in text:
-            text = text.split("```")[1]
-            if text.startswith("json"):
-                text = text[4:]
         
-        categories = json.loads(text.strip())
-        for item in categories:
-            idx = item.get("index")
-            if idx is not None and idx < len(jobs):
-                jobs[idx]["category"] = item.get("category", "Other")
+        if not text:
+            raise Exception("Empty response from LLM")
+
+        categories = llm_manager.parse_json(text)
+        if categories and isinstance(categories, list):
+            for item in categories:
+                idx = item.get("index")
+                if idx is not None and idx < len(jobs):
+                    jobs[idx]["category"] = item.get("category", "Other")
+        else:
+            raise Exception("Invalid JSON format from LLM")
+
     except Exception as e:
         print(f"  Categorization failed: {e}")
         for job in jobs:
