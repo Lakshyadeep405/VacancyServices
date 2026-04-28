@@ -26,12 +26,12 @@ import requests as _requests
 
 from bs4 import BeautifulSoup
 from playwright.async_api import async_playwright, Page
-from google import genai
+from groq import Groq
 from dotenv import load_dotenv
 
 load_dotenv()
 
-_gemini = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+_groq = Groq(api_key=os.environ["GROQ_API_KEY"])
 
 # ─── User agent pool (real Chrome versions) ────────────────────
 USER_AGENTS = [

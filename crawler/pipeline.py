@@ -1,4 +1,9 @@
+import os
+import json
 from groq import Groq
+from dotenv import load_dotenv
+from supabase import create_client
+
 load_dotenv()
 
 supabase = create_client(

@@ -5,6 +5,9 @@ import asyncio
 import time
 from concurrent.futures import ThreadPoolExecutor
 from groq import Groq
+from dotenv import load_dotenv
+from supabase import create_client
+
 load_dotenv()
 
 groq_client = Groq(api_key=os.environ["GROQ_API_KEY"])
