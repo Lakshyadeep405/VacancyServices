@@ -190,9 +190,9 @@ async def crawl_all(target_source: str = None):
             total_saved += len(saved_ids)
             print(f"  ✅ Saved {len(saved_ids)} new jobs from {name}")
 
-            # 3. Extract skills for the first 100 new jobs
+            # 3. Extract skills for all new jobs (Groq is free and fast)
             if saved_ids:
-                print(f"  Extracting skills for top 100...")
+                print(f"  Extracting skills for {len(saved_ids)} new jobs...")
                 from supabase import create_client
                 supabase = create_client(
                     os.environ["SUPABASE_URL"],
@@ -200,7 +200,7 @@ async def crawl_all(target_source: str = None):
                 )
                 new_jobs_result = supabase.table("jobs") \
                     .select("id,title,description") \
-                    .in_("id", saved_ids[:100]) \
+                    .in_("id", saved_ids) \
                     .is_("skills_required", "null") \
                     .execute()
                 
