@@ -64,7 +64,8 @@ export default function JobsClient({
     // We score if there's NO score, OR if it's the old '64%' default trap
     const unscored = jobs.filter(j => {
       const existing = scores[j.id];
-      return !existing || existing.score === 64;
+      // Only score if we have NO score at all
+      return !existing || existing.score === undefined;
     });
     
     if (unscored.length === 0) return;

@@ -71,54 +71,72 @@ export async function POST(req: NextRequest) {
     const resumeSkills = candidate.resume_skills || [];
     const experienceYears = Number(candidate.experience_years) || 0;
 
-    // Fetch Jobs
-    const { data: jobs } = await supabase
-      .from("jobs")
-      .select("id, title, skills_required, experience_required")
-      .in("id", idsToScore);
-
-    if (!jobs || jobs.length === 0) {
-      return NextResponse.json({ error: "No valid jobs found" }, { status: 404 });
-    }
+    // 1. Fetch existing scores to avoid redundant calculation
+    const { data: existingScores } = await supabase
+      .from("match_scores")
+      .select("job_id, score, matched_skills, missing_skills, one_line_reason")
+      .eq("candidate_id", candidateId)
+      .in("job_id", idsToScore);
 
     const results: Record<string, any> = {};
-    const newRecords = [];
+    const existingJobIds = new Set();
 
-    // Compute scores
-    for (const job of jobs) {
-      const scoreResult = computeScore(
-        resumeSkills,
-        job.skills_required || [],
-        experienceYears,
-        job.experience_required || "",
-        job.id
-      );
-
-      results[job.id] = scoreResult;
-
-      newRecords.push({
-        candidate_id: candidateId,
-        job_id: job.id,
-        score: scoreResult.score,
-        matched_skills: scoreResult.matched_skills,
-        missing_skills: scoreResult.missing_skills,
-        one_line_reason: scoreResult.one_line_reason,
-        computed_at: new Date().toISOString(),
+    if (existingScores) {
+      existingScores.forEach(s => {
+        results[s.job_id] = s;
+        existingJobIds.add(s.job_id);
       });
     }
 
-    // Batch Upsert
-    if (newRecords.length > 0) {
-      const { error: upsertError } = await supabase
-        .from("match_scores")
-        .upsert(newRecords, { onConflict: "candidate_id,job_id" });
-      
-      if (upsertError) {
-        console.error("Error upserting match_scores:", upsertError);
+    // 2. Identify which jobs still need scoring
+    const missingJobIds = idsToScore.filter(id => !existingJobIds.has(id));
+
+    if (missingJobIds.length > 0) {
+      // Fetch Jobs only for those missing scores
+      const { data: jobsToScore } = await supabase
+        .from("jobs")
+        .select("id, title, skills_required, experience_required")
+        .in("id", missingJobIds);
+
+      if (jobsToScore && jobsToScore.length > 0) {
+        const newRecords = [];
+
+        for (const job of jobsToScore) {
+          const scoreResult = computeScore(
+            resumeSkills,
+            job.skills_required || [],
+            experienceYears,
+            job.experience_required || "",
+            job.id
+          );
+
+          results[job.id] = scoreResult;
+
+          newRecords.push({
+            candidate_id: candidateId,
+            job_id: job.id,
+            score: scoreResult.score,
+            matched_skills: scoreResult.matched_skills,
+            missing_skills: scoreResult.missing_skills,
+            one_line_reason: scoreResult.one_line_reason,
+            computed_at: new Date().toISOString(),
+          });
+        }
+
+        // Batch Upsert new scores
+        if (newRecords.length > 0) {
+          const { error: upsertError } = await supabase
+            .from("match_scores")
+            .upsert(newRecords, { onConflict: "candidate_id,job_id" });
+          
+          if (upsertError) {
+            console.error("Error upserting match_scores:", upsertError);
+          }
+        }
       }
     }
 
-    // Support single requested jobId for backward compatibility in structure if needed
+    // Support single requested jobId for backward compatibility
     if (jobId && !jobIds) {
        return NextResponse.json({ success: true, data: results[jobId] });
     }

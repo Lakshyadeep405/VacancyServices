@@ -16,9 +16,9 @@ from sources.linkedin import fetch_linkedin_jobs
 
 load_dotenv()
 
-DAILY_LIMIT = 5000
+DAILY_LIMIT = 3000
 
-# Target allocation per source
+# Target allocation per source (Optimized to save minutes)
 SOURCE_TARGETS = {
     "greenhouse": 400,
     "lever":      200,
@@ -26,9 +26,9 @@ SOURCE_TARGETS = {
     "cutshort":   200,
     "unstop":     200,
     "jsearch":    300,
-    "internshala": 800,
-    "naukri":     1500,
-    "linkedin":   1250,
+    "internshala": 550,
+    "naukri":     500,
+    "linkedin":   300,
 }
 # Total = 5000
 
@@ -158,10 +158,9 @@ async def crawl_all(target_source: str = None):
         ("Naukri",     lambda: asyncio.to_thread(fetch_naukri_jobs, limit=SOURCE_TARGETS["naukri"])),
     ]
 
-    # Handle cloud cleanup job
-    if target_source == "Backlog-Enricher":
+    # Handle cloud cleanup job (Enricher)
+    async def run_enricher():
         print("\n[Cloud Cleanup] Starting Backlog Enrichment...")
-        # Process up to 500 backlog jobs per run
         from supabase import create_client
         supabase = create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_ROLE_KEY"])
         result = supabase.table("jobs").select("id,title,description").is_("skills_required", "null").limit(500).execute()
@@ -171,6 +170,9 @@ async def crawl_all(target_source: str = None):
             print("  ✅ Cleanup complete.")
         else:
             print("  No backlog found.")
+
+    if target_source == "Backlog-Enricher":
+        await run_enricher()
         return
 
     # Filter sources if a target is provided (e.g. for parallel GitHub jobs)
@@ -232,6 +234,11 @@ async def crawl_all(target_source: str = None):
     print(f"CRAWL SUMMARY")
     print("="*50)
     print(f"  Total unique jobs saved: {total_saved}")
+    
+    # Run enricher at the end of a full crawl
+    if not target_source:
+        await run_enricher()
+
     print("="*50)
 
 if __name__ == "__main__":

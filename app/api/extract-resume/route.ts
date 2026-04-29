@@ -140,6 +140,12 @@ export async function POST(request: Request) {
     
     if (existingCand) {
       // Update existing
+      // Delete old match scores because the resume has changed
+      await supabaseAdmin
+        .from("match_scores")
+        .delete()
+        .eq("candidate_id", existingCand.id);
+
       const result = await supabaseAdmin
         .from("candidates")
         .update({
