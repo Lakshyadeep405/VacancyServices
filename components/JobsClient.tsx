@@ -157,11 +157,7 @@ export default function JobsClient({
           </select>
         </div>
         
-        {totalCount > 0 && (
-          <div className="text-[11px] lg:text-[13px] font-bold text-slate-500 bg-slate-100 px-3 py-1 rounded-full w-fit">
-            {totalCount} jobs available
-          </div>
-        )}
+
       </div>
 
       {analyzing && (
