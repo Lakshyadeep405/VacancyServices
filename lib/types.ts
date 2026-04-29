@@ -68,14 +68,14 @@ export interface Job {
 }
 
 export interface MatchScore {
-  id: string;
-  candidate_id: string;
-  job_id: string;
+  id?: string;
+  candidate_id?: string;
+  job_id?: string;
   score: number;
   matched_skills: string[] | null;
   missing_skills: string[] | null;
   one_line_reason: string | null;
-  computed_at: string;
+  computed_at?: string;
 }
 
 export interface JobApplication {
