@@ -11,6 +11,7 @@ interface PageProps {
     page?: string;
     category?: string;
     city?: string;
+    sort?: string;
   };
 }
 
@@ -22,11 +23,14 @@ export default async function JobsIndexPage({ searchParams }: PageProps) {
   const query = searchParams.q || "";
   const category = searchParams.category || "";
   const page = parseInt(searchParams.page || "1");
+  const sortBy = searchParams.sort || (user ? "match" : "newest");
   const pageSize = 20;
   const from = (page - 1) * pageSize;
   const to = from + pageSize - 1;
 
   let candidateId: string | null = null;
+  let resumeSkills: string[] = [];
+  let experienceYears = 0;
   let matchScores: Record<string, MatchScore> = {};
   let savedJobIds: string[] = [];
   let appliedJobIds: string[] = [];
@@ -35,12 +39,14 @@ export default async function JobsIndexPage({ searchParams }: PageProps) {
   if (user) {
     const { data: candidate } = await supabase
       .from("candidates")
-      .select("id")
+      .select("id, resume_skills, experience_years")
       .eq("user_id", user.id)
       .single();
 
     if (candidate) {
       candidateId = candidate.id;
+      resumeSkills = candidate.resume_skills || [];
+      experienceYears = Number(candidate.experience_years) || 0;
       
       // Fetch saved jobs
       const { data: savedJobs } = await supabase
@@ -64,76 +70,128 @@ export default async function JobsIndexPage({ searchParams }: PageProps) {
     }
   }
 
-  // 2. High-Performance Query with Server-side Search
-  // Step 1: Fetch the Jobs
-  let supabaseQuery = supabase
-    .from("jobs")
-    .select("*", { count: "exact" })
-    .eq("is_active", true)
-    .or("expires_at.is.null,expires_at.gt.now()");
-
-  // Hide applied jobs if logged in to show "fresh" content
-  if (appliedJobIds.length > 0) {
-    supabaseQuery = supabaseQuery.not("id", "in", `(${appliedJobIds.join(",")})`);
-  }
-
   // Sanitize search params
   const sanitizeParam = (param: string) => param.replace(/[%_]/g, '');
   const safeQuery = sanitizeParam(query);
   const safeCategory = sanitizeParam(category);
   const safeCity = sanitizeParam(searchParams.city || "");
 
-  if (safeQuery) {
-    supabaseQuery = supabaseQuery.or(`title.ilike.%${safeQuery}%,company.ilike.%${safeQuery}%,city.ilike.%${safeQuery}%`);
-  }
-  
-  if (safeCategory) {
-    supabaseQuery = supabaseQuery.ilike("category", `%${safeCategory}%`);
-  }
+  // 2. Querying Logic
+  let jobs: any[] = [];
+  let count = 0;
 
-  if (safeCity) {
-    if (safeCity.toLowerCase() === "remote") {
-      supabaseQuery = supabaseQuery.ilike("city", "%remote%");
-    } else {
-      supabaseQuery = supabaseQuery.ilike("city", `%${safeCity}%`);
+  if (candidateId && sortBy === "match") {
+    // ══════ GLOBAL MATCH SORT (Server-side) ══════
+    // 1. Fetch ALL active jobs with minimal columns to compute scores
+    let allJobsQuery = supabase
+      .from("jobs")
+      .select("id, title, skills_required, experience_required, company, city, category, created_at")
+      .eq("is_active", true)
+      .or("expires_at.is.null,expires_at.gt.now()");
+
+    if (appliedJobIds.length > 0) {
+      allJobsQuery = allJobsQuery.not("id", "in", `(${appliedJobIds.join(",")})`);
     }
-  }
 
-  // Fetch jobs for the current page
-  // We sort by created_at DESC as the primary sort for visibility
-  const { data: jobs, error, count } = await supabaseQuery
-    .order("created_at", { ascending: false })
-    .order("id", { ascending: false })
-    .range(from, to);
+    if (safeCategory) allJobsQuery = allJobsQuery.ilike("category", `%${safeCategory}%`);
+    if (safeCity) {
+      if (safeCity.toLowerCase() === "remote") allJobsQuery = allJobsQuery.ilike("city", "%remote%");
+      else allJobsQuery = allJobsQuery.ilike("city", `%${safeCity}%`);
+    }
+    if (safeQuery) {
+       allJobsQuery = allJobsQuery.or(`title.ilike.%${safeQuery}%,company.ilike.%${safeQuery}%,city.ilike.%${safeQuery}%`);
+    }
 
-  if (error) console.error("Jobs fetch error:", error);
+    const { data: allJobs } = await allJobsQuery;
+    
+    if (allJobs) {
+      const { computeScore } = await import("@/lib/scoring");
+      
+      // 2. Compute scores for all matches
+      const scoredJobs = allJobs.map(j => {
+        const scoreResult = computeScore(
+          resumeSkills,
+          j.skills_required || [],
+          experienceYears,
+          j.experience_required || "",
+          j.id
+        );
+        matchScores[j.id] = scoreResult;
+        return { ...j, score: scoreResult.score };
+      });
 
+      // 3. Sort by score
+      scoredJobs.sort((a, b) => b.score - a.score || new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
-  // Step 2: Fetch Match Scores for these specific jobs (if user is logged in)
-  if (candidateId && jobs && jobs.length > 0) {
-    const jobIds = jobs.map(j => j.id);
-    const { data: scores } = await supabase
-      .from("match_scores")
-      .select("*")
-      .eq("candidate_id", candidateId)
-      .in("job_id", jobIds);
+      // 4. Paginate
+      count = scoredJobs.length;
+      jobs = scoredJobs.slice(from, to + 1);
+    }
+  } else {
+    // ══════ STANDARD SQL SORT (Newest/Oldest) ══════
+    let supabaseQuery = supabase
+      .from("jobs")
+      .select("*", { count: "exact" })
+      .eq("is_active", true)
+      .or("expires_at.is.null,expires_at.gt.now()");
 
-    if (scores) {
-      scores.forEach(s => {
-        matchScores[s.job_id] = s;
+    if (appliedJobIds.length > 0) {
+      supabaseQuery = supabaseQuery.not("id", "in", `(${appliedJobIds.join(",")})`);
+    }
+
+    if (safeQuery) supabaseQuery = supabaseQuery.or(`title.ilike.%${safeQuery}%,company.ilike.%${safeQuery}%,city.ilike.%${safeQuery}%`);
+    if (safeCategory) supabaseQuery = supabaseQuery.ilike("category", `%${safeCategory}%`);
+    if (safeCity) {
+      if (safeCity.toLowerCase() === "remote") supabaseQuery = supabaseQuery.ilike("city", "%remote%");
+      else supabaseQuery = supabaseQuery.ilike("city", `%${safeCity}%`);
+    }
+
+    const orderAsc = sortBy === "oldest";
+    const { data: fetchedJobs, error, count: fetchedCount } = await supabaseQuery
+      .order("created_at", { ascending: orderAsc })
+      .order("id", { ascending: false })
+      .range(from, to);
+
+    if (error) console.error("Jobs fetch error:", error);
+    jobs = fetchedJobs || [];
+    count = fetchedCount || 0;
+
+    // Fetch scores for these specific jobs if not already computed
+    if (candidateId && jobs.length > 0) {
+      const jobIds = jobs.map(j => j.id);
+      const { data: scores } = await supabase
+        .from("match_scores")
+        .select("*")
+        .eq("candidate_id", candidateId)
+        .in("job_id", jobIds);
+
+      if (scores) {
+        scores.forEach(s => {
+          matchScores[s.job_id] = s;
+        });
+      }
+      
+      // Compute missing scores on the fly for the current page
+      const { computeScore } = await import("@/lib/scoring");
+      jobs.forEach(j => {
+        if (!matchScores[j.id]) {
+          matchScores[j.id] = computeScore(
+            resumeSkills,
+            j.skills_required || [],
+            experienceYears,
+            j.experience_required || "",
+            j.id
+          );
+        }
       });
     }
   }
 
   // Format jobs (strip sensitive info)
-  const formattedJobs = (jobs || []).map(j => {
+  const formattedJobs = jobs.map(j => {
     const { apply_url, ...jobData } = j;
     return jobData as Job;
   });
-
-  // Optional: Sort by score in memory if they were all fetched
-  // But since we are paginating, we'll keep the date-based sort for now
-  // unless the user specifically asks for "Top Matches" page.
 
   return (
     <JobsClient
@@ -141,7 +199,7 @@ export default async function JobsIndexPage({ searchParams }: PageProps) {
       matchScores={matchScores}
       candidateId={candidateId}
       initialSearch={query}
-      totalCount={count || 0}
+      totalCount={count}
       currentPage={page}
       savedJobIds={savedJobIds}
       appliedJobIds={appliedJobIds}
