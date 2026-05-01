@@ -19,17 +19,17 @@ REQUEST_DELAY = 0.5 # Reduced as llm_manager handles it better
 async def extract_skills_for_job(job: dict) -> list[str]:
     """Extract skills for a single job with retry + logging."""
     async with SEM:
-        prompt = f"""Extract technical skills from this job. Return ONLY a JSON array.
+        prompt = f"""Extract technical skills from this job. Return ONLY a JSON object.
 Title: {job.get("title", "")}
 Description: {(job.get("description", "") or "")[:1200]}
 
-Format: ["skill1", "skill2"] (max 12)"""
+Format: {{"skills": ["skill1", "skill2"]}} (max 12)"""
 
         for attempt in range(1, MAX_RETRIES + 1):
             try:
                 text = await llm_manager.call_groq(
                     prompt=prompt,
-                    system_prompt="You extract skills from job postings. Output ONLY a valid JSON array of strings.",
+                    system_prompt="You extract skills from job postings. Output ONLY a valid JSON object with a 'skills' key.",
                     max_tokens=300,
                     json_mode=True
                 )
@@ -37,9 +37,11 @@ Format: ["skill1", "skill2"] (max 12)"""
                 if not text:
                     continue
 
-                skills = llm_manager.parse_json(text)
-                if skills and isinstance(skills, list):
-                    return skills
+                data = llm_manager.parse_json(text)
+                if isinstance(data, dict) and "skills" in data:
+                    return data["skills"]
+                elif isinstance(data, list):
+                    return data
                 
                 print(f"  ⚠️  [{job['title'][:35]}] invalid JSON response, retrying...")
                 await asyncio.sleep(1)

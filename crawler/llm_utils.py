@@ -17,9 +17,8 @@ class LLMManager:
         # Prioritized list of models. We switch if one hits a limit.
         self.models = [
             "llama-3.3-70b-versatile",
-            "llama-3.1-8b-instant",
-            "mixtral-8x7b-32768",
-            "gemma2-9b-it"
+            "llama-3.1-70b-versatile",
+            "llama-3.1-8b-instant"
         ]
         self.executor = ThreadPoolExecutor(max_workers=10)
         self.semaphores = {model: asyncio.Semaphore(2) for model in self.models}
@@ -165,10 +164,7 @@ class LLMManager:
                         max_tokens: int = 1000, temperature: float = 0.1, 
                         json_mode: bool = False) -> Optional[str]:
         """Synchronous version of call_groq for legacy sync code."""
-        # Simple implementation for sync context - try primary model then secondary
-        models_to_try = [self.models[0], self.models[1]]
-        
-        for model in models_to_try:
+        for model in self.models:
             for attempt in range(2):
                 try:
                     extra_args = {}
