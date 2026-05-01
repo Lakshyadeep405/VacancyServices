@@ -12,16 +12,16 @@ from llm_utils import llm_manager
 
 async def extract_skills_for_job(job):
     prompt = f"""Extract technical skills from this job description. 
-Return ONLY a JSON array of strings (max 10).
+Return ONLY a JSON object with a 'skills' key containing an array of strings (max 10).
 
 Title: {job.get('title')}
 Description: {job.get('description', '')[:500]}
 
-JSON array:"""
+JSON object:"""
     try:
         text = await llm_manager.call_groq(
             prompt=prompt,
-            system_prompt="You extract skills from job descriptions. Output ONLY a valid JSON array.",
+            system_prompt="You extract skills from job descriptions. Output ONLY a valid JSON object with a 'skills' key.",
             max_tokens=200,
             json_mode=True
         )
@@ -29,9 +29,11 @@ JSON array:"""
         if not text:
             return False
             
-        skills = llm_manager.parse_json(text)
-        if skills and isinstance(skills, list):
-            supabase.table("jobs").update({"skills_required": skills}).eq("id", job["id"]).execute()
+        result_dict = llm_manager.parse_json(text)
+        if result_dict and isinstance(result_dict, dict) and "skills" in result_dict:
+            skills = result_dict["skills"]
+            if isinstance(skills, list):
+                supabase.table("jobs").update({"skills_required": skills}).eq("id", job["id"]).execute()
             print(f"  ✅ {job['title'][:30]}")
             return True
         return False

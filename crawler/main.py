@@ -207,23 +207,31 @@ async def crawl_all(target_source: str = None):
             total_saved += len(saved_ids)
             print(f"  ✅ Saved {len(saved_ids)} new jobs from {name}")
 
-            # 3. Extract skills for the first 100 new jobs
+            # 3. Extract skills for all new jobs in chunks
             if saved_ids:
-                print(f"  Extracting skills for top 100...")
+                print(f"  Extracting skills for all {len(saved_ids)} new jobs...")
                 from supabase import create_client
                 supabase = create_client(
                     os.environ["SUPABASE_URL"],
                     os.environ["SUPABASE_SERVICE_ROLE_KEY"]
                 )
-                new_jobs_result = supabase.table("jobs") \
-                    .select("id,title,description") \
-                    .in_("id", saved_ids[:100]) \
-                    .is_("skills_required", "null") \
-                    .execute()
                 
-                if new_jobs_result.data:
-                    await extract_skills_batch(new_jobs_result.data)
-                    print(f"    Skills extracted for {len(new_jobs_result.data)} jobs")
+                chunk_size = 100
+                total_extracted = 0
+                for i in range(0, len(saved_ids), chunk_size):
+                    chunk_ids = saved_ids[i:i+chunk_size]
+                    new_jobs_result = supabase.table("jobs") \
+                        .select("id,title,description") \
+                        .in_("id", chunk_ids) \
+                        .is_("skills_required", "null") \
+                        .execute()
+                    
+                    if new_jobs_result.data:
+                        await extract_skills_batch(new_jobs_result.data)
+                        total_extracted += len(new_jobs_result.data)
+                
+                if total_extracted > 0:
+                    print(f"    Skills extracted for {total_extracted} jobs")
 
         except Exception as e:
             print(f"  ❌ Error in {name}: {e}")
