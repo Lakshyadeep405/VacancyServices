@@ -97,7 +97,7 @@ def _wayback_url(url: str) -> str | None:
     return None
 
 
-async def _stealth_fetch(page: Page, url: str, wait_ms: int = 3000) -> str | None:
+async def _stealth_fetch(page: Page, url: str, wait_ms: int = 1500) -> str | None:
     """Navigate to URL with stealth settings. Returns HTML or None."""
     try:
         # Inject stealth overrides before any page script runs
@@ -286,7 +286,7 @@ async def fetch_job_details(
 
     async with _sem:
         # ── Human-like delay ─────────────────────────────────────
-        await asyncio.sleep(random.uniform(1.0, 2.5))
+        await asyncio.sleep(random.uniform(0.2, 0.8))
 
         # ── Choose parser ────────────────────────────────────────
         parser = _parse_naukri_detail if source == "naukri" else _parse_internshala_detail
@@ -346,7 +346,7 @@ async def enrich_jobs_with_details(
     # FIX: Create the semaphore here (inside the running event loop) so it always
     # belongs to the correct loop — avoids "future belongs to a different loop" error
     # when called via asyncio.run() from inside asyncio.to_thread().
-    sem = asyncio.Semaphore(3)
+    sem = asyncio.Semaphore(8)
 
     async with async_playwright() as pw:
         browser = await pw.chromium.launch(
