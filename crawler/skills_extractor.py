@@ -12,7 +12,7 @@ load_dotenv()
 supabase = create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_ROLE_KEY"])
 
 # Groq has high limits
-SEM = asyncio.Semaphore(5)
+SEM = asyncio.Semaphore(10)
 MAX_RETRIES = 3
 REQUEST_DELAY = 0.5 # Reduced as llm_manager handles it better
 
