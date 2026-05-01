@@ -17,7 +17,6 @@ class LLMManager:
         # Prioritized list of models. We switch if one hits a limit.
         self.models = [
             "llama-3.3-70b-versatile",
-            "llama-3.1-70b-versatile",
             "llama-3.1-8b-instant"
         ]
         self.executor = ThreadPoolExecutor(max_workers=10)
