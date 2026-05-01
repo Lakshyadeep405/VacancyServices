@@ -30,7 +30,7 @@ Format: {{"skills": ["skill1", "skill2"]}} (max 12)"""
                 text = await llm_manager.call_groq(
                     prompt=prompt,
                     system_prompt="You extract skills from job postings. Output ONLY a valid JSON object with a 'skills' key.",
-                    max_tokens=300,
+                    max_tokens=800,
                     json_mode=True
                 )
                 
