@@ -1,5 +1,6 @@
 import asyncio
 import sys
+import random
 import os
 from playwright.async_api import async_playwright
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
@@ -157,19 +158,24 @@ async def fetch_internshala_jobs(limit: int = 800) -> list[dict]:
         await context.route("**/*.{png,jpg,jpeg,gif,svg,woff,woff2,mp4}", lambda route: route.abort())
         page = await context.new_page()
 
-        for url in INTERNSHALA_URLS:
+        shuffled_urls = list(INTERNSHALA_URLS)
+        random.shuffle(shuffled_urls)
+
+        for url in shuffled_urls:
+            if len(all_jobs) >= limit:
+                break
+                
             jobs = await scrape_internshala_page(page, url, seen_urls)
             if jobs:
-                print(f"  {url.split('/')[-1]}: {len(jobs)} jobs")
+                print(f"  {url.split('/')[-1]}: {len(jobs)} jobs | Total: {len(all_jobs) + len(jobs)}/{limit}")
             all_jobs.extend(jobs)
 
         await browser.close()
 
     print(f"  Internshala listings: {len(all_jobs)} unique jobs")
     
-    # NEW: Trim to target limit BEFORE slow enrichment
+    # Trim slight overflow
     if len(all_jobs) > limit:
-        print(f"  Trimming to target limit: {limit} jobs")
         all_jobs = all_jobs[:limit]
 
     # ── Enrich with full details from individual job pages ──────

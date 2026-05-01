@@ -1,5 +1,6 @@
 import asyncio
 import time
+import random
 from scrapling.fetchers import DynamicFetcher
 from bs4 import BeautifulSoup
 import sys
@@ -66,54 +67,46 @@ def parse_naukri_page(html: str, seen_urls: set) -> list[dict]:
             continue
     return jobs
 
-def fetch_from_urls(urls: list, fetcher, seen_urls: set, label: str) -> list[dict]:
+def fetch_from_urls(urls: list, fetcher, seen_urls: set, label: str, target_limit: int) -> list[dict]:
     all_jobs = []
-    for location in urls:
-        for page_num in range(1, 6):
-            try:
-                if page_num == 1:
-                    url = f"https://www.naukri.com/jobs-in-{location}"
-                else:
-                    url = f"https://www.naukri.com/jobs-in-{location}-{page_num}"
+    shuffled_urls = list(urls)
+    random.shuffle(shuffled_urls)
 
-                page = fetcher.fetch(url, headless=True, wait=5000)
-                if page.status != 200:
-                    break
+    for location in shuffled_urls:
+        if len(all_jobs) >= target_limit:
+            break
+            
+        try:
+            url = f"https://www.naukri.com/jobs-in-{location}"
+            page = fetcher.fetch(url, headless=True, wait=4000)
+            if page.status != 200:
+                continue
 
-                jobs = parse_naukri_page(page.html_content, seen_urls)
-                all_jobs.extend(jobs)
+            jobs = parse_naukri_page(page.html_content, seen_urls)
+            all_jobs.extend(jobs)
 
-                if jobs:
-                    print(f"  {label} {location} p{page_num}: {len(jobs)} jobs | Total: {len(all_jobs)}")
-                if not jobs:
-                    break
+            if jobs:
+                print(f"  {label} {location}: {len(jobs)} jobs | Total: {len(all_jobs)}/{target_limit}")
 
-                time.sleep(1)
-            except Exception as e:
-                print(f"  {location} error: {e}")
-                break
+            time.sleep(0.5)
+        except Exception as e:
+            print(f"  {location} error: {e}")
+            continue
+            
     return all_jobs
 
-def fetch_naukri_jobs(limit: int = 1500) -> list[dict]:
-    all_jobs = []
+def fetch_naukri_jobs(limit: int = 500) -> list[dict]:
     seen_urls = set()
     fetcher = DynamicFetcher()
 
-    print("  Fetching city-based jobs...")
-    city_jobs = fetch_from_urls(INDIAN_CITIES, fetcher, seen_urls, "city")
-    all_jobs.extend(city_jobs)
-    print(f"  Cities done: {len(city_jobs)} jobs")
-
-    print("  Fetching state-based jobs...")
-    state_jobs = fetch_from_urls(INDIAN_STATES, fetcher, seen_urls, "state")
-    all_jobs.extend(state_jobs)
-    print(f"  States done: {len(state_jobs)} jobs")
+    print(f"  Fetching diverse jobs across India up to {limit} limit...")
+    combined_locations = INDIAN_CITIES + INDIAN_STATES
+    all_jobs = fetch_from_urls(combined_locations, fetcher, seen_urls, "Location", limit)
 
     print(f"  Naukri listing total: {len(all_jobs)} unique jobs")
 
-    # NEW: Trim to target limit BEFORE slow enrichment
+    # Trim slight overflow
     if len(all_jobs) > limit:
-        print(f"  Trimming to target limit: {limit} jobs")
         all_jobs = all_jobs[:limit]
 
     # ── Enrich with full details from individual job pages ──────
