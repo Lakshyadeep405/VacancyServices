@@ -13,6 +13,18 @@ supabase = create_client(
 
 from llm_utils import llm_manager
 
+CATEGORIES = [
+    "Software Engineering",
+    "Data Science & Analytics",
+    "Product Management",
+    "Design & Creative",
+    "Marketing & Sales",
+    "Customer Support",
+    "Operations & HR",
+    "Finance & Legal",
+    "Other"
+]
+
 def categorize_jobs_batch(jobs: list[dict]) -> list[dict]:
     """Use Groq to categorize a batch of jobs."""
     if not jobs:
@@ -28,11 +40,11 @@ def categorize_jobs_batch(jobs: list[dict]) -> list[dict]:
 Jobs:
 {json.dumps(job_list, ensure_ascii=False)}
 
-Return ONLY a JSON array: [{{"index": 0, "category": "Software Engineering"}}, ...]"""
+Return ONLY a JSON object: {{"categorized_jobs": [{{"index": 0, "category": "Software Engineering"}}, ...]}}"""
 
         text = llm_manager.call_groq_sync(
             prompt=prompt,
-            system_prompt="You categorize job listings. Output ONLY a valid JSON array.",
+            system_prompt="You categorize job listings. Output ONLY a valid JSON object.",
             max_tokens=1000,
             json_mode=True
         )
@@ -40,7 +52,14 @@ Return ONLY a JSON array: [{{"index": 0, "category": "Software Engineering"}}, .
         if not text:
             raise Exception("Empty response from LLM")
 
-        categories = llm_manager.parse_json(text)
+        data = llm_manager.parse_json(text)
+        if isinstance(data, dict) and "categorized_jobs" in data:
+            categories = data["categorized_jobs"]
+        elif isinstance(data, list):
+            categories = data
+        else:
+            categories = None
+
         if categories and isinstance(categories, list):
             for item in categories:
                 idx = item.get("index")
