@@ -36,7 +36,7 @@ Output:
   "one_line_reason": "max 100 chars"
 }}"""
 
-            text = await llm_manager.call_groq(
+            text = await llm_manager.call_llm(
                 prompt=prompt,
                 system_prompt="You are a job matching AI. Output ONLY valid JSON.",
                 max_tokens=400,
@@ -136,7 +136,7 @@ Output format: {{"score": 0-100, "matched_skills": [], "missing_skills": [], "on
                 text = resp.choices[0].message.content.strip()
                 return llm_manager.parse_json(text)
             else:
-                return loop.run_until_complete(llm_manager.call_groq(prompt, json_mode=True))
+                return loop.run_until_complete(llm_manager.call_llm(prompt, json_mode=True))
         except:
             return None
     except Exception as e:

@@ -195,11 +195,15 @@ export async function POST(request: Request) {
 
     // Automatically trigger skill extraction (wait for it since Groq is fast and prevents races)
     try {
+      const cookieHeader = request.headers.get("cookie") || "";
       const baseUrl = request.headers.get("origin") || request.headers.get("referer") || "http://localhost:3000";
       const actualUrl = baseUrl.endsWith("/") ? baseUrl.slice(0, -1) : baseUrl;
       await fetch(`${actualUrl}/api/extract-resume-skills`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { 
+          "Content-Type": "application/json",
+          "Cookie": cookieHeader
+        },
         body: JSON.stringify({ candidateId: insertData.id }),
       });
     } catch (extractErr) {

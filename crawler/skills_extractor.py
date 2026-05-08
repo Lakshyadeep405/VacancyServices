@@ -27,7 +27,7 @@ Format: {{"skills": ["skill1", "skill2"]}} (max 12)"""
 
         for attempt in range(1, MAX_RETRIES + 1):
             try:
-                text = await llm_manager.call_groq(
+                text = await llm_manager.call_llm(
                     prompt=prompt,
                     system_prompt="You extract skills from job postings. Output ONLY a valid JSON object with a 'skills' key.",
                     max_tokens=800,
@@ -142,8 +142,15 @@ Resume: {resume_text[:3000]}
 Return format: ["skill1", "skill2", "skill3"]
 Include: programming languages, frameworks, tools, soft skills, domain knowledge."""
 
-        text = _call_gemini(prompt)
-        return _parse_json_array(text)
+        text = llm_manager.call_groq_sync(
+            prompt=prompt,
+            system_prompt="You are a skill extraction expert. Output ONLY a valid JSON array of skills.",
+            max_tokens=1000
+        )
+        data = llm_manager.parse_json(text)
+        if isinstance(data, list):
+            return data
+        return []
     except Exception as e:
         print(f"Resume skill extraction failed: {e}")
         return []

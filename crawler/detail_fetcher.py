@@ -172,7 +172,7 @@ CONTENT:
 Return JSON object only."""
 
     try:
-        res_text = await llm_manager.call_groq(
+        res_text = await llm_manager.call_llm(
             prompt=prompt,
             system_prompt="You extract job details from web page text. Output ONLY valid JSON.",
             max_tokens=1000,

@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useRef, useState, useEffect } from "react";
+import { saveResumeToDB, getResumeFromDB } from "@/lib/indexeddb";
 
 interface ResumeUploadProps {
-  onUpload: (file: File) => void;
+  onUpload: (file: File, isCached?: boolean) => void;
   isUploading?: boolean;
 }
 
@@ -11,6 +12,15 @@ export default function ResumeUpload({ onUpload, isUploading = false }: ResumeUp
   const [dragActive, setDragActive] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    getResumeFromDB().then((savedFile) => {
+      if (savedFile) {
+        setFile(savedFile);
+        onUpload(savedFile, true);
+      }
+    });
+  }, [onUpload]);
 
   const handleDrag = (e: React.DragEvent) => {
     e.preventDefault();
@@ -48,7 +58,8 @@ export default function ResumeUpload({ onUpload, isUploading = false }: ResumeUp
       return;
     }
     setFile(newFile);
-    onUpload(newFile);
+    saveResumeToDB(newFile);
+    onUpload(newFile, false);
   };
 
   return (

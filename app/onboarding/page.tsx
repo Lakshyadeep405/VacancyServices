@@ -25,6 +25,7 @@ export default function OnboardingPage() {
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
 
   const [isUpdateMode, setIsUpdateMode] = useState(false);
+  const [isNewUpload, setIsNewUpload] = useState(false);
 
   useEffect(() => {
     async function checkProfile() {
@@ -36,7 +37,7 @@ export default function OnboardingPage() {
 
       const { data } = await supabase
         .from("candidates")
-        .select("id, college, cgpa, skills, preferred_cities, preferred_categories")
+        .select("id, college, cgpa, resume_skills, preferred_cities, preferred_categories")
         .eq("user_id", user.id)
         .order("created_at", { ascending: false })
         .limit(1)
@@ -46,7 +47,7 @@ export default function OnboardingPage() {
         setIsUpdateMode(true);
         setCollege(data.college || "");
         setCgpa(data.cgpa?.toString() || "");
-        setSkills((data.skills || []).join(", "));
+        setSkills((data.resume_skills || []).join(", "));
         setSelectedCities(data.preferred_cities || []);
         setSelectedCategories(data.preferred_categories || []);
       }
@@ -55,8 +56,11 @@ export default function OnboardingPage() {
     checkProfile();
   }, [supabase, router]);
 
-  const handleFileUpload = (uploadedFile: File) => {
+  const handleFileUpload = (uploadedFile: File, isCached?: boolean) => {
     setFile(uploadedFile);
+    if (!isCached) {
+      setIsNewUpload(true);
+    }
     setError(null);
   };
 
@@ -86,8 +90,8 @@ export default function OnboardingPage() {
     setError(null);
 
     try {
-      // If user uploaded a new resume, use the full extract-resume flow
-      if (file) {
+      // If user uploaded a new resume or needs profile extraction, use the full extract-resume flow
+      if (file && (isNewUpload || !isUpdateMode)) {
         const formData = new FormData();
         formData.append("file", file);
         formData.append("college", college);
@@ -110,18 +114,28 @@ export default function OnboardingPage() {
 
         const skillsArray = skills ? skills.split(",").map(s => s.trim()).filter(Boolean) : [];
 
-        const { error: updateError } = await supabase
+        const { data: updatedCand, error: updateError } = await supabase
           .from("candidates")
           .update({
             college: college || null,
             cgpa: cgpa ? parseFloat(cgpa) : null,
-            skills: skillsArray,
+            resume_skills: skillsArray,
             preferred_cities: selectedCities,
             preferred_categories: selectedCategories,
           })
-          .eq("user_id", user.id);
+          .eq("user_id", user.id)
+          .select("id")
+          .single();
 
         if (updateError) throw new Error(updateError.message);
+        
+        if (updatedCand?.id) {
+          await fetch("/api/score-all-jobs", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ candidateId: updatedCand.id }),
+          });
+        }
       }
 
       router.push("/jobs");

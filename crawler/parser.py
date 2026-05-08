@@ -57,7 +57,7 @@ Each job must have:
 CONTENT:
 {cleaned}"""
 
-            text = await llm_manager.call_groq(
+            text = await llm_manager.call_llm(
                 prompt=prompt,
                 system_prompt="You extract job listings from career pages. Output ONLY a valid JSON array.",
                 max_tokens=2000,

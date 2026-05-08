@@ -77,6 +77,15 @@ export default async function JobsIndexPage({ searchParams }: PageProps) {
   const safeCity = sanitizeParam(searchParams.city || "");
 
   // 2. Querying Logic
+  const getCityQuery = (cityParam: string) => {
+    const c = cityParam.toLowerCase();
+    if (c === "remote") return "city.ilike.%remote%";
+    if (c === "bangalore") return "city.ilike.%bangalore%,city.ilike.%bengaluru%";
+    if (c === "delhi") return "city.ilike.%delhi%,city.ilike.%gurgaon%,city.ilike.%noida%,city.ilike.%ncr%";
+    if (c === "mumbai") return "city.ilike.%mumbai%,city.ilike.%thane%,city.ilike.%navi mumbai%";
+    return `city.ilike.%${sanitizeParam(cityParam)}%`;
+  };
+
   let jobs: any[] = [];
   let count = 0;
 
@@ -95,8 +104,7 @@ export default async function JobsIndexPage({ searchParams }: PageProps) {
 
     if (safeCategory) allJobsQuery = allJobsQuery.ilike("category", `%${safeCategory}%`);
     if (safeCity) {
-      if (safeCity.toLowerCase() === "remote") allJobsQuery = allJobsQuery.ilike("city", "%remote%");
-      else allJobsQuery = allJobsQuery.ilike("city", `%${safeCity}%`);
+      allJobsQuery = allJobsQuery.or(getCityQuery(safeCity));
     }
     if (safeQuery) {
        allJobsQuery = allJobsQuery.or(`title.ilike.%${safeQuery}%,company.ilike.%${safeQuery}%,city.ilike.%${safeQuery}%`);
@@ -142,8 +150,7 @@ export default async function JobsIndexPage({ searchParams }: PageProps) {
     if (safeQuery) supabaseQuery = supabaseQuery.or(`title.ilike.%${safeQuery}%,company.ilike.%${safeQuery}%,city.ilike.%${safeQuery}%`);
     if (safeCategory) supabaseQuery = supabaseQuery.ilike("category", `%${safeCategory}%`);
     if (safeCity) {
-      if (safeCity.toLowerCase() === "remote") supabaseQuery = supabaseQuery.ilike("city", "%remote%");
-      else supabaseQuery = supabaseQuery.ilike("city", `%${safeCity}%`);
+      supabaseQuery = supabaseQuery.or(getCityQuery(safeCity));
     }
 
     const orderAsc = sortBy === "oldest";
