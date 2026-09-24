@@ -16,6 +16,7 @@ from curl_cffi import requests
 from bs4 import BeautifulSoup
 from pipeline import upsert_jobs
 from scorer import score_new_jobs
+from location_filter import is_indian_job
 
 
 class LinkedInIndiaCrawler:
@@ -346,11 +347,11 @@ class LinkedInIndiaCrawler:
         start = 0
         consecutive_empty = 0
 
+        search_location = f"{location}, India" if location and location.lower() != "india" and "india" not in location.lower() else (location or "India")
         params = {
             "sortBy": "DD",  # most recent first
+            "location": search_location
         }
-        if location:
-            params["location"] = location
         if geo_id:
             params["geoId"] = geo_id
 
@@ -381,14 +382,15 @@ class LinkedInIndiaCrawler:
 
             consecutive_empty = 0
 
-            # Deduplicate
+            # Deduplicate & Filter Indian Jobs
             new_jobs = []
             for job in page_jobs:
                 jid = job.get("job_id") or job.get("url") or f"{job['title']}_{job['company']}"
                 if jid not in self.seen_ids:
                     self.seen_ids.add(jid)
                     job["crawl_source_location"] = location
-                    new_jobs.append(job)
+                    if is_indian_job(job):
+                        new_jobs.append(job)
                 else:
                     self.stats["duplicates_skipped"] += 1
 
@@ -501,15 +503,17 @@ class LinkedInIndiaCrawler:
         print(f"\n📁 JSON backup: {len(jobs)} jobs → {filepath}")
 
 
-def fetch_linkedin_jobs(max_per_city=None, details=True, tier="all", test=False) -> list[dict]:
+def fetch_linkedin_jobs(max_per_city=None, details=True, tier="all", test=False, custom_locations=None) -> list[dict]:
     """
     Entry point for main.py pipeline integration.
     Returns list of DB-formatted jobs.
     """
     crawler = LinkedInIndiaCrawler(save_to_db=False)  # pipeline handles saving
 
-    # Filter locations by tier
-    if tier == "1":
+    # Filter locations by tier or custom_locations
+    if custom_locations:
+        locs = custom_locations
+    elif tier == "1":
         locs = crawler.LOCATIONS[:10]
     elif tier == "2":
         locs = crawler.LOCATIONS[:23]

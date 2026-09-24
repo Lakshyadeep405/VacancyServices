@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClientComponentClient } from "@/lib/supabase";
 import ScoreCircle from "@/components/ScoreCircle";
+import SalaryLookupCard from "@/components/SalaryLookupCard";
 import { ArrowLeft, Building, MapPin, Zap, Briefcase, Calendar, CheckCircle2, XCircle, Sparkles, Heart } from "@/components/Icons";
 import type { Job, MatchScore } from "@/lib/types";
 
@@ -182,6 +183,13 @@ export default function JobDetailsClient({
               ) }} />
             </div>
           </div>
+
+          {/* Salary Benchmark Estimate */}
+          <SalaryLookupCard 
+            role={job.title} 
+            location={job.city || "India"} 
+            experienceLevel={job.experience_required || "mid"} 
+          />
           
         </div>
 

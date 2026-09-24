@@ -378,10 +378,14 @@ async def enrich_jobs_with_details(
 
         for (job, _), detail in zip(tasks, results):
             if isinstance(detail, dict) and detail:
-                # Merge detail fields — only fill in missing/empty fields
+                # Merge detail fields — overwrite if missing or if detail value is longer/richer
                 for key, val in detail.items():
-                    if val and not job.get(key):
-                        job[key] = val
+                    if val:
+                        existing = job.get(key)
+                        if not existing or (isinstance(val, str) and isinstance(existing, str) and len(val) > len(existing)):
+                            job[key] = val
+                        elif isinstance(val, list) and (not existing or len(val) > len(existing)):
+                            job[key] = val
 
         await browser.close()
 

@@ -9,57 +9,104 @@ from supabase import create_client
 from llm_utils import llm_manager
 
 load_dotenv()
+load_dotenv(os.path.join(os.path.dirname(__file__), "..", ".env.local"))
+
 supabase = create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_ROLE_KEY"])
 
-# Groq has high limits
-SEM = asyncio.Semaphore(10)
-MAX_RETRIES = 3
-REQUEST_DELAY = 0.5 # Reduced as llm_manager handles it better
+SEM = asyncio.Semaphore(5)
+
+COMMON_SKILLS = [
+    # Tech & Code
+    "Python", "Java", "JavaScript", "TypeScript", "React", "Node.js", "Express", "Next.js",
+    "Vue.js", "Angular", "HTML", "CSS", "Tailwind", "SQL", "PostgreSQL", "MySQL", "MongoDB",
+    "Redis", "GraphQL", "REST API", "Docker", "Kubernetes", "AWS", "GCP", "Azure", "Git",
+    "Linux", "CI/CD", "Machine Learning", "Deep Learning", "Data Analysis", "Pandas", "NumPy",
+    "Scikit-Learn", "TensorFlow", "PyTorch", "Tableau", "Power BI", "Excel", "Figma", "UI/UX",
+    # Domain & Business
+    "Mobile Payments", "Offline Merchant", "QR Code", "Merchant Acquisition", "Payments", "Lending",
+    "Banking", "Fintech", "Sales", "B2B Sales", "Lead Generation", "Marketing", "SEO", "Content Writing",
+    "Copywriting", "Social Media", "CRM", "Salesforce", "Customer Support", "Customer Service",
+    "Accounting", "Tally", "GST", "Audits", "Financial Analysis", "Project Management", "Agile",
+    "Scrum", "Jira", "HR", "Recruitment", "Operations", "Supply Chain", "Communication",
+    "Problem Solving", "Networking", "Business Tools", "Team Leadership", "Account Management"
+]
+
+def unjam_text(text: str) -> str:
+    """Split jammed tag strings like mobile paymentsoperationslending into spaced words."""
+    if not text:
+        return ""
+    # Place space before common known words if concatenated
+    words_to_split = [
+        "payments", "operations", "lending", "networking", "business", "tools",
+        "acquisitions", "audits", "merchant", "sales", "marketing", "management",
+        "development", "support", "customer", "finance", "accounting", "recruitment"
+    ]
+    cleaned = text
+    for word in words_to_split:
+        cleaned = re.sub(rf"([a-z])({word})", r"\1 \2", cleaned, flags=re.IGNORECASE)
+    return cleaned
+
+def fallback_keyword_extractor(job: dict) -> list[str]:
+    raw_desc = job.get('description', '') or ''
+    raw_title = job.get('title', '') or ''
+    combined_raw = f"{raw_title} {raw_desc}"
+    
+    # Try unjamming if raw_desc contains long unspaced concatenation
+    unjammed = unjam_text(combined_raw)
+    combined = unjammed.lower()
+
+    matched = []
+    for skill in COMMON_SKILLS:
+        pattern = r"\b" + re.escape(skill.lower()) + r"\b"
+        if re.search(pattern, combined):
+            matched.append(skill)
+            if len(matched) >= 10:
+                break
+
+    # If title mentions specific roles, infer domain skills
+    title_lower = raw_title.lower()
+    if "merchant" in title_lower or "qr" in title_lower:
+        for sk in ["Offline Merchant", "Mobile Payments", "Operations", "Sales"]:
+            if sk not in matched:
+                matched.append(sk)
+    if "leader" in title_lower or "manager" in title_lower:
+        if "Team Leadership" not in matched:
+            matched.append("Team Leadership")
+
+    return matched[:8] if matched else ["Communication", "Problem Solving", "Operations"]
 
 async def extract_skills_for_job(job: dict) -> list[str]:
-    """Extract skills for a single job with retry + logging."""
+    """Extract skills for a single job with instant fallback if LLM is rate-limited."""
     async with SEM:
         prompt = f"""Extract technical skills from this job. Return ONLY a JSON object.
 Title: {job.get("title", "")}
-Description: {(job.get("description", "") or "")[:1200]}
+Description: {(job.get("description", "") or "")[:1000]}
 
-Format: {{"skills": ["skill1", "skill2"]}} (max 12)"""
+Format: {{"skills": ["skill1", "skill2"]}} (max 8)"""
 
-        for attempt in range(1, MAX_RETRIES + 1):
-            try:
-                text = await llm_manager.call_llm(
-                    prompt=prompt,
-                    system_prompt="You extract skills from job postings. Output ONLY a valid JSON object with a 'skills' key.",
-                    max_tokens=800,
-                    json_mode=True
-                )
-                
-                if not text:
-                    continue
-
+        try:
+            text = await llm_manager.call_llm(
+                prompt=prompt,
+                system_prompt="You extract skills from job postings. Output ONLY a valid JSON object with a 'skills' key.",
+                max_tokens=300,
+                json_mode=True
+            )
+            
+            if text:
                 data = llm_manager.parse_json(text)
-                if isinstance(data, dict) and "skills" in data:
+                if isinstance(data, dict) and "skills" in data and data["skills"]:
                     return data["skills"]
-                elif isinstance(data, list):
+                elif isinstance(data, list) and data:
                     return data
-                
-                print(f"  ⚠️  [{job['title'][:35]}] invalid JSON response, retrying...")
-                await asyncio.sleep(1)
-            except Exception as e:
-                if attempt < MAX_RETRIES:
-                    print(f"  ⚠️  [{job['title'][:35]}] attempt {attempt} failed: {e}")
-                    await asyncio.sleep(2)
-                else:
-                    print(f"  ❌ [{job['title'][:35]}] all {MAX_RETRIES} attempts failed.")
-                    return []
-        return []
+        except Exception:
+            pass
+
+        # Instant fallback to keyword extractor if LLM is rate-limited or unavailable
+        return fallback_keyword_extractor(job)
 
 
 async def extract_skills_batch(jobs: list[dict]) -> list[str]:
-    """
-    Process a batch of jobs concurrently.
-    Returns list of job IDs that failed.
-    """
+    """Process a batch of jobs concurrently."""
     failed_ids = []
 
     async def process_job(job):
@@ -85,9 +132,8 @@ async def extract_all_missing_skills():
     print("Fetching jobs with missing skills...")
 
     offset = 0
-    batch_size = 50        # smaller batches = more frequent progress updates
+    batch_size = 50
     total_processed = 0
-    all_failed_ids = []
 
     while True:
         result = (
@@ -98,94 +144,13 @@ async def extract_all_missing_skills():
             .execute()
         )
 
-        jobs = result.data
+        jobs = result.data or []
         if not jobs:
             break
 
-        batch_num = offset // batch_size + 1
-        print(f"\nBatch {batch_num}: {len(jobs)} jobs...")
-        t0 = time.time()
-
-        failed = await extract_skills_batch(jobs)
-        all_failed_ids.extend(failed)
-
-        elapsed = time.time() - t0
+        print(f"Processing batch of {len(jobs)} jobs...")
+        await extract_skills_batch(jobs)
         total_processed += len(jobs)
-        success = len(jobs) - len(failed)
-        print(f"  Batch done in {elapsed:.1f}s | ✅ {success} saved | ❌ {len(failed)} failed | Total: {total_processed}")
+        print(f"Total processed: {total_processed}")
 
-        offset += batch_size
-        if len(jobs) < batch_size:
-            break
-
-    # Final retry pass for all failed jobs
-    if all_failed_ids:
-        print(f"\n🔁 Final retry for {len(all_failed_ids)} failed jobs...")
-        retry_result = (
-            supabase.table("jobs")
-            .select("id,title,description")
-            .in_("id", all_failed_ids)
-            .execute()
-        )
-        if retry_result.data:
-            await extract_skills_batch(retry_result.data)
-
-    print(f"\n✅ Done! Processed {total_processed} jobs total.")
-
-
-def extract_resume_skills(resume_text: str) -> list[str]:
-    """Extract skills from resume text synchronously."""
-    try:
-        prompt = f"""Extract all skills from this resume. Return ONLY a JSON array of skills.
-Resume: {resume_text[:3000]}
-
-Return format: ["skill1", "skill2", "skill3"]
-Include: programming languages, frameworks, tools, soft skills, domain knowledge."""
-
-        text = llm_manager.call_groq_sync(
-            prompt=prompt,
-            system_prompt="You are a skill extraction expert. Output ONLY a valid JSON array of skills.",
-            max_tokens=1000
-        )
-        data = llm_manager.parse_json(text)
-        if isinstance(data, list):
-            return data
-        return []
-    except Exception as e:
-        print(f"Resume skill extraction failed: {e}")
-        return []
-
-
-def compute_match_score(resume_skills: list[str], job_skills: list[str]) -> dict:
-    """Fast keyword matching — no AI needed."""
-    if not job_skills:
-        return {
-            "score": 50,
-            "matched_skills": [],
-            "missing_skills": [],
-            "one_line_reason": "No skills specified for this job"
-        }
-
-    resume_lower = [s.lower() for s in resume_skills]
-    matched = []
-    missing = []
-
-    for skill in job_skills:
-        skill_lower = skill.lower()
-        if any(skill_lower in r or r in skill_lower for r in resume_lower):
-            matched.append(skill)
-        else:
-            missing.append(skill)
-
-    score = round((len(matched) / len(job_skills)) * 100) if job_skills else 50
-
-    return {
-        "score": score,
-        "matched_skills": matched,
-        "missing_skills": missing,
-        "one_line_reason": f"Matched {len(matched)}/{len(job_skills)} required skills"
-    }
-
-
-if __name__ == "__main__":
-    asyncio.run(extract_all_missing_skills())
+    print(f"Skill extraction complete. Processed {total_processed} jobs.")

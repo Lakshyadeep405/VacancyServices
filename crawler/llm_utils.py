@@ -11,25 +11,30 @@ from dotenv import load_dotenv
 from concurrent.futures import ThreadPoolExecutor
 
 load_dotenv()
+load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
+load_dotenv(os.path.join(os.path.dirname(__file__), "..", ".env.local"))
 
 class LLMManager:
     def __init__(self):
         # Groq Setup
-        self.groq_client = Groq(api_key=os.environ.get("GROQ_API_KEY"))
+        groq_key = os.environ.get("GROQ_API_KEY")
+        self.groq_client = Groq(api_key=groq_key) if groq_key else None
         
         # Gemini Setup
-        genai.configure(api_key=os.environ.get("GEMINI_API_KEY"))
-        self.gemini_model = genai.GenerativeModel('gemini-1.5-flash')
+        gemini_key = os.environ.get("GEMINI_API_KEY")
+        if gemini_key:
+            genai.configure(api_key=gemini_key)
+            self.gemini_model = genai.GenerativeModel('gemini-2.5-flash')
+        else:
+            self.gemini_model = None
         
         # Prioritized list of models. We switch if one hits a limit.
-        # Order: Most capable/reliable Groq -> Smaller Groq -> Gemini Fallback
         self.models = [
-            {"provider": "groq", "name": "llama-3.3-70b-versatile"},
-            {"provider": "groq", "name": "llama-3.1-70b-versatile"},
-            {"provider": "groq", "name": "llama-3.1-8b-instant"},
-            {"provider": "groq", "name": "mixtral-8x7b-32768"},
-            {"provider": "groq", "name": "gemma2-9b-it"},
-            {"provider": "gemini", "name": "gemini-1.5-flash"}
+            {"provider": "groq", "name": "groq/compound"},
+            {"provider": "groq", "name": "groq/compound-mini"},
+            {"provider": "groq", "name": "openai/gpt-oss-120b"},
+            {"provider": "groq", "name": "openai/gpt-oss-20b"},
+            {"provider": "gemini", "name": "gemini-2.5-flash"}
         ]
         
         self.executor = ThreadPoolExecutor(max_workers=10)
@@ -66,9 +71,9 @@ class LLMManager:
             shortest_cooldown_model = min(self.models, key=lambda m: self._cooldowns[m["name"]])
             wait_time = max(0.1, self._cooldowns[shortest_cooldown_model["name"]] - time.time())
             
-            # If the wait is too long (e.g. daily limit), we might want to fail early
-            if wait_time > 600: # 10 minutes
-                 print(f"  🚨 All models hit hard limits (Wait: {wait_time/60:.1f}m). Giving up on this request.")
+            # If wait is too long, return None to trigger instant fallback
+            if wait_time > 15:
+                 print(f"  ⏳ All LLM models on cooldown (shortest wait: {wait_time:.1f}s). Skipping LLM call.")
                  return None
                  
             print(f"  ⏳ All models on cooldown. Waiting {wait_time:.1f}s for {shortest_cooldown_model['name']}...")
@@ -85,20 +90,23 @@ class LLMManager:
                         loop = asyncio.get_running_loop()
                         
                         if provider == "groq":
+                            if not self.groq_client:
+                                break # Skip Groq if key not provided
                             extra_args = {}
+                            current_prompt = prompt
+                            current_sys_prompt = system_prompt
                             if json_mode:
-                                if "llama-3" in model_name or "mixtral" in model_name:
-                                    extra_args["response_format"] = {"type": "json_object"}
-                                    if "json" not in prompt.lower():
-                                        prompt += " (Return as JSON)"
+                                extra_args["response_format"] = {"type": "json_object"}
+                                if "json" not in current_prompt.lower() and "json" not in current_sys_prompt.lower():
+                                    current_prompt += " (Return output as JSON)"
 
                             response = await loop.run_in_executor(
                                 self.executor,
                                 lambda: self.groq_client.chat.completions.create(
                                     model=model_name,
                                     messages=[
-                                        {"role": "system", "content": system_prompt},
-                                        {"role": "user", "content": prompt}
+                                        {"role": "system", "content": current_sys_prompt},
+                                        {"role": "user", "content": current_prompt}
                                     ],
                                     temperature=temperature,
                                     max_tokens=max_tokens,
@@ -109,7 +117,6 @@ class LLMManager:
                         
                         elif provider == "gemini":
                             # Use thread pool for Gemini sync call
-                            # Note: Gemini 1.5 Flash supports system instructions
                             response = await loop.run_in_executor(
                                 self.executor,
                                 lambda: self.gemini_model.generate_content(
@@ -134,17 +141,16 @@ class LLMManager:
                         # Handle Rate Limits (429)
                         if "429" in err_str or "rate limit" in err_str.lower() or "quota" in err_str.lower():
                             wait_time = self._parse_wait_time(err_str)
+                            self._cooldowns[model_name] = time.time() + wait_time + 2.0
                             
                             # Daily limit detection
                             if any(x in err_str.lower() for x in ["tokens per day", "tpd", "requests per day", "rpd"]):
                                 print(f"  🚨 Daily limit reached for {model_name}. Switching...")
                                 self._cooldowns[model_name] = time.time() + 7200 # 2 hour cooldown for daily limits
-                                break # Switch to next model/provider
+                                break
                             
-                            # Short term rate limit
-                            print(f"  ⚠️ Rate limit for {model_name}. Retrying in {wait_time:.1f}s...")
-                            await asyncio.sleep(wait_time + 1.0)
-                            continue
+                            print(f"  ⚠️ Rate limit for {model_name}. Cooldown {wait_time:.1f}s, switching model...")
+                            break # Try next model immediately
                         
                         # Handle Server Errors (500, 503)
                         elif any(x in err_str for x in ["500", "503", "overloaded", "deadline"]):
@@ -154,7 +160,6 @@ class LLMManager:
                             
                         else:
                             print(f"  ❌ {provider.upper()} Error ({model_name}): {err_str}")
-                            # Put on short cooldown to avoid immediate re-hit
                             self._cooldowns[model_name] = time.time() + 30 
                             break # Try next model
                             
@@ -208,6 +213,8 @@ class LLMManager:
             provider = model_cfg["provider"]
             try:
                 if provider == "groq":
+                    if not self.groq_client:
+                        continue
                     extra_args = {}
                     if json_mode and ("llama-3" in model_name or "mixtral" in model_name):
                         extra_args["response_format"] = {"type": "json_object"}

@@ -1,8 +1,7 @@
 import asyncio
-import time
 import random
-from scrapling.fetchers import DynamicFetcher
 from bs4 import BeautifulSoup
+from playwright.async_api import async_playwright
 import sys
 import os
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
@@ -43,6 +42,19 @@ def parse_naukri_page(html: str, seen_urls: set) -> list[dict]:
             salary_el = card.find("li", class_="salary") or card.find("span", class_="sal")
             desc_el = card.find("ul", class_="tags-gt") or card.find("li", class_="job-description")
 
+            # Extract tags as clean skills list if available
+            extracted_skills = []
+            if card.find("ul", class_="tags-gt"):
+                tag_items = card.find("ul", class_="tags-gt").find_all(["li", "span"])
+                extracted_skills = [t.get_text(strip=True) for t in tag_items if t.get_text(strip=True)]
+
+            # Construct clean description string with proper spaces
+            clean_desc = ""
+            if extracted_skills:
+                clean_desc = f"Key skills & requirements: {', '.join(extracted_skills)}. Role: {title_el.get_text(strip=True)} at {company_el.get_text(strip=True) if company_el else 'Direct Employer'}."
+            elif desc_el:
+                clean_desc = desc_el.get_text(separator=" ", strip=True)
+
             if not title_el:
                 continue
             apply_url = title_el.get("href", "")
@@ -55,8 +67,8 @@ def parse_naukri_page(html: str, seen_urls: set) -> list[dict]:
                 "city": location_el.get_text(strip=True) if location_el else "India",
                 "experience_required": exp_el.get_text(strip=True) if exp_el else None,
                 "salary_range": salary_el.get_text(strip=True) if salary_el else None,
-                # Brief summary from listing — will be enriched with full details below
-                "description": desc_el.get_text(strip=True) if desc_el else "",
+                "description": clean_desc,
+                "skills_required": extracted_skills if extracted_skills else None,
                 "apply_url": apply_url,
                 "source_url": apply_url,
                 "source": "naukri",
@@ -67,52 +79,53 @@ def parse_naukri_page(html: str, seen_urls: set) -> list[dict]:
             continue
     return jobs
 
-def fetch_from_urls(urls: list, fetcher, seen_urls: set, label: str, target_limit: int) -> list[dict]:
-    all_jobs = []
-    shuffled_urls = list(urls)
-    random.shuffle(shuffled_urls)
-
-    for location in shuffled_urls:
-        if len(all_jobs) >= target_limit:
-            break
-            
-        try:
-            url = f"https://www.naukri.com/jobs-in-{location}"
-            page = fetcher.fetch(url, headless=True, wait=4000)
-            if page.status != 200:
-                continue
-
-            jobs = parse_naukri_page(page.html_content, seen_urls)
-            all_jobs.extend(jobs)
-
-            if jobs:
-                print(f"  {label} {location}: {len(jobs)} jobs | Total: {len(all_jobs)}/{target_limit}")
-
-            time.sleep(0.5)
-        except Exception as e:
-            print(f"  {location} error: {e}")
-            continue
-            
-    return all_jobs
-
-def fetch_naukri_jobs(limit: int = 500) -> list[dict]:
+async def fetch_naukri_jobs(limit: int = 500, locations: list[str] = None) -> list[dict]:
     seen_urls = set()
-    fetcher = DynamicFetcher()
+    all_jobs = []
+    combined_locations = locations if locations else INDIAN_CITIES + INDIAN_STATES
+    if not locations:
+        random.shuffle(combined_locations)
 
-    print(f"  Fetching diverse jobs across India up to {limit} limit...")
-    combined_locations = INDIAN_CITIES + INDIAN_STATES
-    all_jobs = fetch_from_urls(combined_locations, fetcher, seen_urls, "Location", limit)
+    print(f"  Fetching diverse jobs for {locations or 'India'} up to {limit} limit...")
+
+    try:
+        async with async_playwright() as p:
+            browser = await p.chromium.launch(headless=True)
+            context = await browser.new_context(
+                user_agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+            )
+            page = await context.new_page()
+
+            for location in combined_locations:
+                if len(all_jobs) >= limit:
+                    break
+                try:
+                    url = f"https://www.naukri.com/jobs-in-{location}"
+                    res = await page.goto(url, wait_until="domcontentloaded", timeout=20000)
+                    if not res or res.status != 200:
+                        continue
+                    await page.wait_for_timeout(1500)
+                    html = await page.content()
+                    jobs = parse_naukri_page(html, seen_urls)
+                    all_jobs.extend(jobs)
+                    if jobs:
+                        print(f"  Location {location}: {len(jobs)} jobs | Total: {len(all_jobs)}/{limit}")
+                except Exception as e:
+                    print(f"  {location} error: {e}")
+                    continue
+
+            await browser.close()
+    except Exception as e:
+        print(f"  Naukri Playwright error: {e}")
 
     print(f"  Naukri listing total: {len(all_jobs)} unique jobs")
 
-    # Trim slight overflow
     if len(all_jobs) > limit:
         all_jobs = all_jobs[:limit]
 
-    # ── Enrich with full details from individual job pages ──────
-    # Uses stealth Playwright + Wayback Machine fallback + AI extraction
-    print(f"  Enriching {len(all_jobs)} jobs with full detail pages...")
-    all_jobs = asyncio.run(enrich_jobs_with_details(all_jobs, source="naukri"))
-    print(f"  Enrichment done. Naukri total: {len(all_jobs)} jobs")
+    if all_jobs:
+        print(f"  Enriching {len(all_jobs)} jobs with full detail pages...")
+        all_jobs = await enrich_jobs_with_details(all_jobs, source="naukri")
+        print(f"  Enrichment done. Naukri total: {len(all_jobs)} jobs")
 
     return all_jobs

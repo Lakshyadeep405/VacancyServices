@@ -5,11 +5,15 @@ from dotenv import load_dotenv
 from supabase import create_client
 
 load_dotenv()
+load_dotenv(os.path.join(os.path.dirname(__file__), "..", ".env.local"))
 
-supabase = create_client(
-    os.environ["SUPABASE_URL"],
-    os.environ["SUPABASE_SERVICE_ROLE_KEY"]
-)
+supabase_url = os.environ.get("SUPABASE_URL") or os.environ.get("NEXT_PUBLIC_SUPABASE_URL")
+supabase_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
+
+if not supabase_url or not supabase_key:
+    raise ValueError("Missing SUPABASE_URL (or NEXT_PUBLIC_SUPABASE_URL) and SUPABASE_SERVICE_ROLE_KEY in environment.")
+
+supabase = create_client(supabase_url, supabase_key)
 
 from llm_utils import llm_manager
 
@@ -76,36 +80,61 @@ Return ONLY a JSON object: {{"categorized_jobs": [{{"index": 0, "category": "Sof
     
     return jobs
 
+from location_filter import is_indian_job
+
 def upsert_jobs(jobs: list[dict]) -> list[str]:
     inserted_ids = []
-    
+    if not jobs:
+        return inserted_ids
+
+    # Filter out non-Indian / foreign jobs
+    indian_jobs = [j for j in jobs if is_indian_job(j)]
+    if len(indian_jobs) < len(jobs):
+        print(f"  🇮🇳 Location Filter: Kept {len(indian_jobs)}/{len(jobs)} Indian/Remote jobs (filtered out {len(jobs) - len(indian_jobs)} foreign listings)")
+    jobs = indian_jobs
+
+    if not jobs:
+        return inserted_ids
+        
     # Categorize uncategorized jobs in batches of 50
     uncategorized = [j for j in jobs if not j.get("category")]
     for i in range(0, len(uncategorized), 50):
         batch = uncategorized[i:i+50]
         categorize_jobs_batch(batch)
     
+    clean_jobs = []
     for job in jobs:
-        try:
-            if "location" in job and job["location"]:
-                if not job.get("city"):
-                    job["city"] = job["location"]
-                del job["location"]
-            
-            clean_job = {k: v for k, v in job.items() if v is not None}
-            
-            result = supabase.table("jobs").upsert(
-                clean_job,
-                on_conflict="apply_url"
-            ).execute()
-            
-            if result.data:
-                inserted_ids.append(result.data[0]["id"])
+        if "location" in job and job["location"]:
+            if not job.get("city"):
+                job["city"] = job["location"]
+            del job["location"]
+        
+        clean = {k: v for k, v in job.items() if v is not None}
+        if clean.get("apply_url"):
+            clean_jobs.append(clean)
+
+    # Upsert in batches of 50 to prevent DNS / payload overhead
+    batch_size = 50
+    for i in range(0, len(clean_jobs), batch_size):
+        batch = clean_jobs[i:i + batch_size]
+        for retry in range(3):
+            try:
+                result = supabase.table("jobs").upsert(
+                    batch,
+                    on_conflict="apply_url"
+                ).execute()
                 
-        except Exception as e:
-            print(f"Upsert failed for job {job.get('title')}: {e}")
-            continue
-            
+                if result.data:
+                    for item in result.data:
+                        inserted_ids.append(item["id"])
+                break
+            except Exception as e:
+                if retry < 2:
+                    import time
+                    time.sleep(1)
+                else:
+                    print(f"  ❌ Batch upsert failed (size {len(batch)}): {e}")
+
     return inserted_ids
 
 def log_failed_crawl(company: str, url: str, reason: str):

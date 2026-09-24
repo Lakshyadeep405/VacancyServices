@@ -1,22 +1,31 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
-import { createServerClient } from "@supabase/ssr";
 
 export default async function Home() {
   const cookieStore = cookies();
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        get(name: string) {
-          return cookieStore.get(name)?.value;
-        },
-      },
+  const hasAuthCookie = cookieStore.getAll().some((c) => c.name.startsWith("sb-"));
+  let isLoggedIn = false;
+
+  if (hasAuthCookie) {
+    try {
+      const { createServerClient } = await import("@supabase/ssr");
+      const supabase = createServerClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+        {
+          cookies: {
+            get(name: string) {
+              return cookieStore.get(name)?.value;
+            },
+          },
+        }
+      );
+      const { data } = await supabase.auth.getUser();
+      isLoggedIn = !!data?.user;
+    } catch {
+      isLoggedIn = false;
     }
-  );
-  const { data: { user } } = await supabase.auth.getUser();
-  const isLoggedIn = !!user;
+  }
 
   return (
     <div className="min-h-screen bg-light text-navy font-sans pt-16 overflow-hidden">

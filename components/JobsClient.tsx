@@ -2,6 +2,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import JobCard from "./JobCard";
+import JobScraper from "./JobScraper";
 import type { Job, MatchScore } from "@/lib/types";
 import { Search, ChevronDown, ChevronLeft, ChevronRight, Sparkles } from "@/components/Icons";
 
@@ -84,6 +85,8 @@ export default function JobsClient({
 
   const totalPages = Math.ceil(totalCount / 20) || 1;
 
+  const [activeTab, setActiveTab] = useState<"browse" | "live">("browse");
+
   return (
     <div className="min-h-screen bg-[#F8FAFC] pb-20 px-6 lg:px-12 pt-6">
       
@@ -92,9 +95,19 @@ export default function JobsClient({
         <div className="flex items-center gap-4 lg:gap-8 overflow-x-auto no-scrollbar">
           <h1 className="text-2xl lg:text-3xl font-black tracking-tight text-slate-900 -mb-1">JOBS</h1>
           <div className="flex items-center gap-4 lg:gap-6 text-[11px] lg:text-[13px] font-bold text-slate-500 pb-1 whitespace-nowrap">
-            <button className="text-slate-900 border-b-[3px] border-slate-900 pb-2 -mb-[15px]">Recommended</button>
-            <button className="hover:text-slate-800 pb-2 transition-colors">Saved</button>
-            <button className="hover:text-slate-800 pb-2 transition-colors">Applied</button>
+            <button 
+              onClick={() => setActiveTab("browse")} 
+              className={`${activeTab === "browse" ? "text-slate-900 border-b-[3px] border-slate-900" : "hover:text-slate-800"} pb-2 transition-colors`}
+            >
+              Browse Jobs
+            </button>
+            <button 
+              onClick={() => setActiveTab("live")} 
+              className={`${activeTab === "live" ? "text-slate-900 border-b-[3px] border-slate-900" : "hover:text-slate-800"} pb-2 transition-colors flex items-center gap-1.5`}
+            >
+              <span className="w-2 h-2 rounded-full bg-[#00E599] animate-pulse" />
+              🔍 Live Scraper
+            </button>
           </div>
         </div>
         
@@ -169,23 +182,31 @@ export default function JobsClient({
         </div>
       )}
 
-      {/* ══════ MAIN LAYOUT ══════ */}
-      <div className="flex flex-col gap-6 w-full max-w-5xl">
-        {jobs.length > 0 ? (
-          jobs.map(job => (
-            <JobCard 
-              key={job.id} 
-              job={job} 
-              matchScore={scores[job.id] || null} 
-              isInitiallySaved={savedJobIds.includes(job.id)}
-            />
-          ))
-        ) : (
-          <div className="text-center py-32 bg-white border border-dashed border-slate-300 rounded-3xl mt-8">
-            <p className="text-slate-400 font-medium">No matches found for your search.</p>
+      {activeTab === "live" ? (
+        <div className="max-w-5xl mb-12">
+          <JobScraper candidateId={candidateId} />
+        </div>
+      ) : (
+        <>
+          {/* ══════ MAIN LAYOUT ══════ */}
+          <div className="flex flex-col gap-6 w-full max-w-5xl">
+            {jobs.length > 0 ? (
+              jobs.map(job => (
+                <JobCard 
+                  key={job.id} 
+                  job={job} 
+                  matchScore={scores[job.id] || null} 
+                  isInitiallySaved={savedJobIds.includes(job.id)}
+                />
+              ))
+            ) : (
+              <div className="text-center py-32 bg-white border border-dashed border-slate-300 rounded-3xl mt-8">
+                <p className="text-slate-400 font-medium">No matches found for your search.</p>
+              </div>
+            )}
           </div>
-        )}
-      </div>
+        </>
+      )}
 
       {/* ══════ PAGINATION ══════ */}
       {totalPages > 1 && (
