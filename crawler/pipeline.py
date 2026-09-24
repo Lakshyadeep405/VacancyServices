@@ -31,14 +31,14 @@ CATEGORIES = [
 ]
 
 ROLE_CATEGORY_PATTERNS = [
-    (r"(?i)\b(software|developer|engineer|frontend|backend|fullstack|full-stack|devops|sre|qa|quality assurance|test engineer|android|ios|flutter|cloud|architect|programmer|tech lead|golang|python|java|react|node|embedded)\b", "Software Engineering"),
-    (r"(?i)\b(data scientist|data analyst|analytics|machine learning|deep learning|ai engineer|big data|business intelligence|bi analyst|nlp|computer vision)\b", "Data Science & Analytics"),
+    (r"(?i)\b(software|developer|engineer|frontend|backend|fullstack|full-stack|devops|sre|qa|quality assurance|test engineer|android|ios|flutter|cloud|architect|programmer|tech lead|golang|python|java|react|node|embedded|web development)\b", "Software Engineering"),
+    (r"(?i)\b(data scientist|data analyst|analytics|analyst|data science|machine learning|deep learning|ai engineer|big data|business intelligence|bi analyst|nlp|computer vision|database)\b", "Data Science & Analytics"),
     (r"(?i)\b(product manager|product owner|apm|technical product|group product)\b", "Product Management"),
-    (r"(?i)\b(ui/ux|ui ux|ux designer|product designer|graphic designer|animator|illustrator|creative|visual designer)\b", "Design & Creative"),
-    (r"(?i)\b(sales|business development|bde|b2b|account executive|marketing|seo|growth|content writer|copywriter|digital market|social media|lead gen)\b", "Marketing & Sales"),
-    (r"(?i)\b(customer support|customer success|customer service|help desk|technical support|telecaller|bpo|call center)\b", "Customer Support"),
-    (r"(?i)\b(hr|human resources|recruiter|talent acquisition|operations|supply chain|logistics|procurement|admin|executive assistant)\b", "Operations & HR"),
-    (r"(?i)\b(accountant|accounting|finance|financial|tax|gst|audit|chartered accountant|ca|legal|counsel|compliance)\b", "Finance & Legal"),
+    (r"(?i)\b(ui/ux|ui ux|ux designer|product designer|graphic designer|designer|design|creative|art director|animator|illustrator|visual designer|motion)\b", "Design & Creative"),
+    (r"(?i)\b(sales|business development|bde|b2b|account executive|marketing|seo|growth|content writer|copywriter|digital market|social media|lead gen|telecalling|telecaller|caller)\b", "Marketing & Sales"),
+    (r"(?i)\b(customer support|customer success|customer service|help desk|technical support|bpo|call center)\b", "Customer Support"),
+    (r"(?i)\b(hr|human resources|recruiter|recruitment|talent partner|talent acquisition|operations|supply chain|logistics|procurement|admin|administrator|executive assistant|founder's office)\b", "Operations & HR"),
+    (r"(?i)\b(accountant|accounting|accounts|finance|financial|tax|gst|audit|auditor|chartered accountant|ca|legal|counsel|compliance|wealth manager|banking|trader)\b", "Finance & Legal"),
 ]
 
 def quick_match_category(title: str) -> str | None:
