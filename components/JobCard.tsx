@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import ScoreCircle from "./ScoreCircle";
+import JobTrustBadge from "./JobTrustBadge";
 import { Clock, MapPin, Building, Briefcase, Calendar, Heart, Zap, Sparkles } from "@/components/Icons";
 import type { Job, MatchScore } from "@/lib/types";
 
@@ -92,10 +93,13 @@ export default function JobCard({ job, matchScore, showScore = true, isInitially
           
           {/* Top Badge Row */}
           <div className="flex items-center justify-between gap-3">
-            <span className="text-slate-500 font-bold text-[11px] bg-slate-100/90 px-3 py-1 rounded-full flex items-center gap-1.5 border border-slate-200/50">
-              <Clock size={12} className="text-slate-400" />
-              {timeAgoValue}
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-slate-500 font-bold text-[11px] bg-slate-100/90 px-3 py-1 rounded-full flex items-center gap-1.5 border border-slate-200/50">
+                <Clock size={12} className="text-slate-400" />
+                {timeAgoValue}
+              </span>
+              <JobTrustBadge job={job} />
+            </div>
             
             {job.category && (
               <span className="text-xs font-bold text-electric bg-blue-50/80 border border-blue-100 px-3 py-1 rounded-full truncate">
@@ -181,6 +185,28 @@ export default function JobCard({ job, matchScore, showScore = true, isInitially
               <Heart size={18} fill={isSaved ? "currentColor" : "none"} />
             </button>
             
+            <button
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (typeof window !== "undefined") {
+                  window.dispatchEvent(
+                    new CustomEvent("open-truepilot", {
+                      detail: {
+                        job,
+                        action: "evaluate_fit",
+                      },
+                    })
+                  );
+                }
+              }}
+              className="px-3.5 py-2.5 bg-slate-900 hover:bg-slate-950 text-[#00E599] hover:text-white rounded-2xl font-bold text-xs transition-all flex items-center gap-1.5 shadow-sm active:scale-95 border border-slate-800"
+              title="Open TruePilot AI Career Copilot for this job"
+            >
+              <Sparkles size={14} className="text-[#00E599]" />
+              <span className="hidden sm:inline">Ask AI</span>
+            </button>
+
             <Link 
               href={`/jobs/${job.id}`} 
               className="flex-1 sm:flex-none text-center px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-2xl font-bold text-xs lg:text-sm transition-colors tracking-wide"

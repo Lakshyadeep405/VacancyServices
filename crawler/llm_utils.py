@@ -6,7 +6,7 @@ import re
 import time
 from typing import Any, Dict, List, Optional
 from groq import Groq
-import google.generativeai as genai
+from google import genai
 from dotenv import load_dotenv
 from concurrent.futures import ThreadPoolExecutor
 
@@ -21,20 +21,17 @@ class LLMManager:
         self.groq_client = Groq(api_key=groq_key) if groq_key else None
         
         # Gemini Setup
-        gemini_key = os.environ.get("GEMINI_API_KEY")
+        gemini_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
         if gemini_key:
-            genai.configure(api_key=gemini_key)
-            self.gemini_model = genai.GenerativeModel('gemini-2.5-flash')
+            self.gemini_client = genai.Client(api_key=gemini_key)
         else:
-            self.gemini_model = None
+            self.gemini_client = None
         
-        # Prioritized list of models. We switch if one hits a limit.
+        # Prioritized list of models. Active models on Groq + Gemini
         self.models = [
-            {"provider": "groq", "name": "groq/compound"},
-            {"provider": "groq", "name": "groq/compound-mini"},
+            {"provider": "groq", "name": "qwen/qwen3.8-27b"},
+            {"provider": "gemini", "name": "gemini-2.5-flash"},
             {"provider": "groq", "name": "openai/gpt-oss-120b"},
-            {"provider": "groq", "name": "openai/gpt-oss-20b"},
-            {"provider": "gemini", "name": "gemini-2.5-flash"}
         ]
         
         self.executor = ThreadPoolExecutor(max_workers=10)
@@ -116,20 +113,17 @@ class LLMManager:
                             content = response.choices[0].message.content.strip()
                         
                         elif provider == "gemini":
-                            # Use thread pool for Gemini sync call
+                            if not self.gemini_client:
+                                continue
+                            full_prompt = f"SYSTEM: {system_prompt}\n\nUSER: {prompt}"
                             response = await loop.run_in_executor(
                                 self.executor,
-                                lambda: self.gemini_model.generate_content(
-                                    f"SYSTEM: {system_prompt}\n\nUSER: {prompt}",
-                                    generation_config=genai.types.GenerationConfig(
-                                        candidate_count=1,
-                                        max_output_tokens=max_tokens,
-                                        temperature=temperature,
-                                        response_mime_type="application/json" if json_mode else "text/plain"
-                                    )
+                                lambda: self.gemini_client.models.generate_content(
+                                    model=model_name,
+                                    contents=full_prompt,
                                 )
                             )
-                            content = response.text.strip()
+                            content = (response.text or "").strip()
 
                         self._usage_stats[model_name]["calls"] += 1
                         return content
@@ -231,14 +225,14 @@ class LLMManager:
                     )
                     return response.choices[0].message.content.strip()
                 elif provider == "gemini":
-                    response = self.gemini_model.generate_content(
-                        f"SYSTEM: {system_prompt}\n\nUSER: {prompt}",
-                        generation_config=genai.types.GenerationConfig(
-                            max_output_tokens=max_tokens,
-                            temperature=temperature,
-                        )
+                    if not self.gemini_client:
+                        continue
+                    full_prompt = f"SYSTEM: {system_prompt}\n\nUSER: {prompt}"
+                    response = self.gemini_client.models.generate_content(
+                        model=model_name,
+                        contents=full_prompt,
                     )
-                    return response.text.strip()
+                    return (response.text or "").strip()
             except Exception:
                 continue
         return None
