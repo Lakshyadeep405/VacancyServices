@@ -178,14 +178,40 @@ export default function JobDetailsClient({
           <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-8">
             <h2 className="text-xl font-extrabold text-slate-900 mb-6">Job Description</h2>
             <div className="prose prose-slate max-w-none text-slate-600 leading-relaxed font-medium whitespace-pre-wrap">
-              <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(
-                (job.description || "No description provided.")
-                  .replace(/&lt;/g, "<")
-                  .replace(/&gt;/g, ">")
-                  .replace(/&amp;/g, "&")
-                  .replace(/&quot;/g, '"'),
-                { ALLOWED_TAGS: ['b', 'i', 'em', 'strong', 'p', 'br', 'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'a', 'span', 'div', 'table', 'tr', 'td', 'th', 'thead', 'tbody'], ALLOWED_ATTR: ['href', 'target', 'rel', 'class'] }
-              ) }} />
+              {job.description && job.description.trim().length > 30 ? (
+                <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(
+                  job.description
+                    .replace(/&lt;/g, "<")
+                    .replace(/&gt;/g, ">")
+                    .replace(/&amp;/g, "&")
+                    .replace(/&quot;/g, '"'),
+                  { ALLOWED_TAGS: ['b', 'i', 'em', 'strong', 'p', 'br', 'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'a', 'span', 'div', 'table', 'tr', 'td', 'th', 'thead', 'tbody'], ALLOWED_ATTR: ['href', 'target', 'rel', 'class'] }
+                ) }} />
+              ) : (
+                <div className="bg-slate-50 border border-slate-200 rounded-2xl p-6 text-slate-700 not-prose">
+                  <h3 className="font-bold text-slate-900 text-base mb-2">Role Overview & Requirements</h3>
+                  <p className="text-sm text-slate-600 leading-relaxed mb-4">
+                    <strong>{job.company}</strong> is actively hiring for the position of <strong>{job.title}</strong> based in <strong>{job.city || "India"}</strong>.
+                  </p>
+                  
+                  {job.skills_required && job.skills_required.length > 0 && (
+                    <div className="mb-4">
+                      <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-2">Key Skills Evaluated:</span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {job.skills_required.map((skill, idx) => (
+                          <span key={idx} className="px-2.5 py-1 bg-white border border-slate-200 text-slate-800 rounded-lg text-xs font-semibold">
+                            {skill}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <p className="text-xs text-slate-500">
+                    Use <strong className="text-slate-800">Ask TruePilot</strong> on the right to analyze interview questions or click <strong className="text-slate-800">Apply Now</strong> to view the full employer posting directly on {job.source_type || (job as any).source || "the hiring portal"}.
+                  </p>
+                </div>
+              )}
             </div>
           </div>
 
