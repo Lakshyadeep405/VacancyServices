@@ -1,6 +1,8 @@
 import requests
 
 INDIAN_STARTUPS_LEVER = [
+    "spotify", "meesho", "cred", "postman", "groww", "razorpay", 
+    "slice", "dream11", "coursera", "roblox", "netflix",
     "mpl", "unacademy", "vedantu", "khatabook",
     "ofbusiness", "zetwerk", "loadshare", "locus",
     "darwinbox", "leadsquared", "zoho", "freshdesk",
@@ -9,10 +11,12 @@ INDIAN_STARTUPS_LEVER = [
 
 def fetch_lever(company_slug: str) -> list[dict]:
     url = f"https://api.lever.co/v0/postings/{company_slug}?mode=json"
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+    }
     try:
-        r = requests.get(url, timeout=10)
+        r = requests.get(url, headers=headers, timeout=10)
         if r.status_code != 200:
-            print(f"  Lever {company_slug}: {r.status_code}")
             return []
         jobs = r.json()
         if not isinstance(jobs, list):

@@ -9,7 +9,7 @@ from sources.lever import fetch_lever, INDIAN_STARTUPS_LEVER
 from sources.ashby import fetch_ashby, INDIAN_STARTUPS_ASHBY
 from sources.cutshort import fetch_cutshort
 from sources.unstop import fetch_unstop
-from sources.jsearch import fetch_all_jsearch
+from sources.jsearch import fetch_all_jsearch, fetch_jsearch
 from sources.naukri import fetch_naukri_jobs
 from sources.internshala import fetch_internshala_jobs
 from sources.linkedin import fetch_linkedin_jobs
@@ -85,7 +85,7 @@ async def fetch_all_sources() -> dict:
 
     # Naukri
     print("\n[8/9] Naukri...")
-    results["naukri"] = await asyncio.to_thread(fetch_naukri_jobs)
+    results["naukri"] = await fetch_naukri_jobs()
     print(f"  Fetched: {len(results['naukri'])} (target: {SOURCE_TARGETS['naukri']})")
 
     # LinkedIn
@@ -140,23 +140,32 @@ def smart_select(results: dict) -> list:
 
 import argparse
 
-async def crawl_all(target_source: str = None):
+async def crawl_all(target_source: str = None, target_location: str = None):
     print("="*50)
-    print(f"Jobtrue Crawler — Sequential Mode {'(Source: ' + target_source + ')' if target_source else ''}")
+    print(f"Jobtrue Crawler — Mode {'(Source: ' + target_source + ')' if target_source else 'All Sources'} {'(Location: ' + target_location + ')' if target_location else '(All India)'}")
     print("="*50)
 
     # Define sources and their fetch functions
-    sources = [
-        ("LinkedIn",   lambda: asyncio.to_thread(fetch_linkedin_jobs, None, False, "1")),
-        ("Greenhouse", lambda: asyncio.gather(*[asyncio.to_thread(fetch_greenhouse, slug) for slug in INDIAN_STARTUPS_GREENHOUSE])),
-        ("Lever",      lambda: asyncio.gather(*[asyncio.to_thread(fetch_lever, slug) for slug in INDIAN_STARTUPS_LEVER])),
-        ("Ashby",      lambda: asyncio.gather(*[asyncio.to_thread(fetch_ashby, slug) for slug in INDIAN_STARTUPS_ASHBY])),
-        ("Cutshort",   lambda: asyncio.to_thread(fetch_cutshort, 200)),
-        ("Unstop",     lambda: asyncio.to_thread(fetch_unstop, 20)),
-        ("JSearch",    lambda: asyncio.to_thread(fetch_all_jsearch)),
-        ("Internshala",lambda: fetch_internshala_jobs(limit=SOURCE_TARGETS["internshala"])),
-        ("Naukri",     lambda: asyncio.to_thread(fetch_naukri_jobs, limit=SOURCE_TARGETS["naukri"])),
-    ]
+    if target_location:
+        loc_lower = target_location.lower()
+        sources = [
+            ("Naukri",     lambda: fetch_naukri_jobs(limit=100, locations=[loc_lower])),
+            ("LinkedIn",   lambda: asyncio.to_thread(fetch_linkedin_jobs, 100, False, "all", False, [{"name": target_location.title()}])),
+            ("Internshala",lambda: fetch_internshala_jobs(limit=100, location=target_location)),
+            ("JSearch",    lambda: asyncio.to_thread(fetch_all_jsearch) if not target_location else asyncio.to_thread(fetch_jsearch, f"jobs in {target_location} India", 3)),
+        ]
+    else:
+        sources = [
+            ("LinkedIn",   lambda: asyncio.to_thread(fetch_linkedin_jobs, None, False, "1")),
+            ("Greenhouse", lambda: asyncio.gather(*[asyncio.to_thread(fetch_greenhouse, slug) for slug in INDIAN_STARTUPS_GREENHOUSE])),
+            ("Lever",      lambda: asyncio.gather(*[asyncio.to_thread(fetch_lever, slug) for slug in INDIAN_STARTUPS_LEVER])),
+            ("Ashby",      lambda: asyncio.gather(*[asyncio.to_thread(fetch_ashby, slug) for slug in INDIAN_STARTUPS_ASHBY])),
+            ("Cutshort",   lambda: asyncio.to_thread(fetch_cutshort, 200)),
+            ("Unstop",     lambda: asyncio.to_thread(fetch_unstop, 20)),
+            ("JSearch",    lambda: asyncio.to_thread(fetch_all_jsearch)),
+            ("Internshala",lambda: fetch_internshala_jobs(limit=SOURCE_TARGETS["internshala"])),
+            ("Naukri",     lambda: fetch_naukri_jobs(limit=SOURCE_TARGETS["naukri"])),
+        ]
 
     # Handle cloud cleanup job (Enricher)
     async def run_enricher():
@@ -185,8 +194,7 @@ async def crawl_all(target_source: str = None):
     total_saved = 0
 
     for name, fetch_fn in sources:
-        # ... rest of the loop logic ...
-        print(f"\n[1/1] Starting {name}...")
+        print(f"\n[{name}] Starting crawl...")
         try:
             # 1. Fetch
             jobs = await fetch_fn()
@@ -201,7 +209,7 @@ async def crawl_all(target_source: str = None):
 
             print(f"  Fetched {len(jobs)} unique jobs from {name}")
 
-            # 2. Save immediately (Reliability: if it crashes next, we kept these)
+            # 2. Save immediately
             print(f"  Saving {name} jobs to DB...")
             saved_ids = upsert_jobs(jobs)
             total_saved += len(saved_ids)
@@ -239,12 +247,12 @@ async def crawl_all(target_source: str = None):
             traceback.print_exc()
 
     print("\n" + "="*50)
-    print(f"CRAWL SUMMARY")
+    print(f"CRAWL SUMMARY {'(Location: ' + target_location + ')' if target_location else ''}")
     print("="*50)
     print(f"  Total unique jobs saved: {total_saved}")
     
     # Run enricher at the end of a full crawl
-    if not target_source:
+    if not target_source and not target_location:
         await run_enricher()
 
     print("="*50)
@@ -252,6 +260,7 @@ async def crawl_all(target_source: str = None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Jobtrue Crawler")
     parser.add_argument("--source", type=str, help="Specific source to crawl (e.g. LinkedIn, Naukri)")
+    parser.add_argument("--location", type=str, help="Specific location to crawl (e.g. Bhopal, Pune, Bangalore)")
     args = parser.parse_args()
 
-    asyncio.run(crawl_all(args.source))
+    asyncio.run(crawl_all(args.source, args.location))

@@ -20,27 +20,32 @@ export default function Navbar() {
 
   useEffect(() => {
     async function getAuthData() {
-      const { data: { session } } = await supabase.auth.getSession();
-      setSession(session);
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        setSession(session);
 
-      if (session?.user) {
-        const { data: userData } = await supabase
-          .from("users")
-          .select("role")
-          .eq("id", session.user.id)
-          .single();
-        
-        if (userData) {
-          setRole(userData.role as UserRole);
+        if (session?.user) {
+          const { data: userData } = await supabase
+            .from("users")
+            .select("role")
+            .eq("id", session.user.id)
+            .single();
           
-          if (userData.role === 'candidate') {
-             const res = await fetch("/api/payment/status");
-             const data = await res.json();
-             if (data.plan) setPlan(data.plan);
+          if (userData) {
+            setRole(userData.role as UserRole);
+            
+            if (userData.role === 'candidate') {
+              const res = await fetch("/api/payment/status");
+              const data = await res.json();
+              if (data.plan) setPlan(data.plan);
+            }
           }
         }
+      } catch (error) {
+        console.error("Navbar auth error:", error);
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     }
     getAuthData();
   }, [supabase]);
@@ -129,6 +134,7 @@ export default function Navbar() {
           ) : (
             <>
               <Link href="/jobs" className={`text-sm font-bold ${isActive('/jobs') ? 'text-electric' : 'text-slate-600 hover:text-navy'} tracking-tight`}>Find Jobs</Link>
+              <Link href="/tracker" className={`text-sm font-bold ${isActive('/tracker') ? 'text-electric' : 'text-slate-600 hover:text-navy'} tracking-tight`}>Tracker</Link>
               <Link href="/dashboard" className={`text-sm font-bold ${isActive('/dashboard') ? 'text-electric' : 'text-slate-600 hover:text-navy'} tracking-tight`}>Dashboard</Link>
               <Link href="/saved-jobs" className={`text-sm font-bold ${isActive('/saved-jobs') ? 'text-electric' : 'text-slate-600 hover:text-navy'} tracking-tight`}>Saved</Link>
               <Link href="/pricing" className={`text-sm font-bold ${isActive('/pricing') ? 'text-electric' : 'text-slate-600 hover:text-navy'} tracking-tight`}>Pricing</Link>
@@ -185,14 +191,14 @@ export default function Navbar() {
   }
 
   return (
-    <nav className="bg-white border-b border-slate-200 h-16 fixed w-full top-0 left-0 z-50">
+    <nav className="bg-white/90 backdrop-blur-md border-b border-slate-200/80 h-16 fixed w-full top-0 left-0 z-50 shadow-xs">
       <div className="max-w-7xl mx-auto px-4 h-full flex items-center justify-between">
         {/* Logo */}
-        <Link href="/" className="flex items-center space-x-2 shrink-0 pr-8">
-          <div className="w-8 h-8 bg-electric rounded-lg flex items-center justify-center text-white">
+        <Link href="/" className="flex items-center space-x-2.5 shrink-0 pr-8 group">
+          <div className="w-8 h-8 bg-gradient-to-tr from-blue-600 to-electric rounded-xl flex items-center justify-center text-white shadow-sm shadow-electric/25 group-hover:scale-105 transition-transform">
             <Check size={20} strokeWidth={3} />
           </div>
-          <span className="text-xl font-bold text-navy tracking-tight">
+          <span className="text-xl font-black text-navy tracking-tight">
             jobtrue<span className="text-electric">.ai</span>
           </span>
         </Link>

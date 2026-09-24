@@ -2,8 +2,8 @@ name: Daily Jobtrue Crawler
 
 on:
   schedule:
-    # Runs at 00:00 UTC every 2 days to save minutes
-    - cron: '0 0 */2 * *'
+    # Runs every 2 hours (12 times/day) to fetch 5,000+ fresh jobs daily
+    - cron: '0 */2 * * *'
   workflow_dispatch: # Allows manual trigger
 
 jobs:

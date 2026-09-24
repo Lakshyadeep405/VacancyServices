@@ -146,9 +146,19 @@ async def scrape_internshala_page(page, url: str, seen_urls: set) -> list[dict]:
         print(f"  Failed {url.split('/')[-1]}: {e}")
     return jobs
 
-async def fetch_internshala_jobs(limit: int = 800) -> list[dict]:
+async def fetch_internshala_jobs(limit: int = 800, location: str = None) -> list[dict]:
     all_jobs = []
     seen_urls = set()
+
+    if location:
+        loc_slug = location.lower().replace(" ", "-")
+        target_urls = [
+            f"https://internshala.com/internships/internship-in-{loc_slug}",
+            f"https://internshala.com/jobs/jobs-in-{loc_slug}",
+        ]
+    else:
+        target_urls = list(INTERNSHALA_URLS)
+        random.shuffle(target_urls)
 
     async with async_playwright() as p:
         browser = await p.chromium.launch(headless=True)
@@ -158,10 +168,7 @@ async def fetch_internshala_jobs(limit: int = 800) -> list[dict]:
         await context.route("**/*.{png,jpg,jpeg,gif,svg,woff,woff2,mp4}", lambda route: route.abort())
         page = await context.new_page()
 
-        shuffled_urls = list(INTERNSHALA_URLS)
-        random.shuffle(shuffled_urls)
-
-        for url in shuffled_urls:
+        for url in target_urls:
             if len(all_jobs) >= limit:
                 break
                 

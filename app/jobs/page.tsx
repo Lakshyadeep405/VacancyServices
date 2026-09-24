@@ -17,8 +17,18 @@ interface PageProps {
 
 export default async function JobsIndexPage({ searchParams }: PageProps) {
   const cookieStore = cookies();
+  const hasAuthCookie = cookieStore.getAll().some((c) => c.name.startsWith("sb-"));
   const supabase = createServerComponentClient(cookieStore);
-  const { data: { user } } = await supabase.auth.getUser();
+
+  let user = null;
+  if (hasAuthCookie) {
+    try {
+      const { data } = await supabase.auth.getUser();
+      user = data?.user || null;
+    } catch {
+      user = null;
+    }
+  }
 
   const query = searchParams.q || "";
   const category = searchParams.category || "";

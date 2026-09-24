@@ -2,45 +2,34 @@ import requests
 from bs4 import BeautifulSoup
 
 INDIAN_STARTUPS_ASHBY = [
-    "setu", "decentro", "hyperface", "zwitch",
-    "refyne", "kreditbee", "freo", "fampay",
-    "fi-money", "jupiter", "niyo-global", "salt",
-    "smallcase", "stablemoney", "wint-wealth"
+    "ramp", "linear", "fampay", "smallcase", "setu", "decentro", 
+    "hyperface", "zwitch", "refyne", "kreditbee", "freo",
+    "fi-money", "jupiter", "niyo-global", "salt", "stablemoney", "wint-wealth"
 ]
 
 def fetch_ashby(company_slug: str) -> list[dict]:
-    url = "https://jobs.ashbyhq.com/api/non-user-graphql"
-    payload = {
-        "operationName": "ApiJobBoardWithTeams",
-        "variables": {"organizationHostedJobsPageName": company_slug},
-        "query": """query ApiJobBoardWithTeams($organizationHostedJobsPageName: String!) {
-            jobBoard: jobBoardWithTeams(organizationHostedJobsPageName: $organizationHostedJobsPageName) {
-                jobPostings {
-                    id
-                    title
-                    locationName
-                    applyUrl
-                    descriptionHtml
-                }
-            }
-        }"""
+    url = f"https://api.ashbyhq.com/posting-api/job-board/{company_slug}"
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
     }
     try:
-        r = requests.post(url, json=payload, timeout=10)
+        r = requests.get(url, headers=headers, timeout=10)
+        if r.status_code != 200:
+            return []
         data = r.json()
-        postings = data.get("data", {}).get("jobBoard", {}).get("jobPostings", [])
+        postings = data.get("jobs", [])
         if not postings:
             return []
         return [{
-            "title": j["title"],
+            "title": j.get("title"),
             "company": company_slug,
-            "city": j.get("locationName"),
-            "description": BeautifulSoup(j.get("descriptionHtml", ""), "html.parser").get_text(separator="\n", strip=True),
-            "apply_url": j["applyUrl"],
+            "city": j.get("location"),
+            "description": BeautifulSoup(j.get("descriptionHtml", "") or j.get("descriptionPlain", ""), "html.parser").get_text(separator="\n", strip=True),
+            "apply_url": j.get("jobUrl") or j.get("applyUrl"),
             "source": "ashby",
             "source_type": "crawled",
             "is_active": True
-        } for j in postings]
+        } for j in postings if j.get("title") and (j.get("jobUrl") or j.get("applyUrl"))]
     except Exception as e:
         print(f"  Ashby {company_slug} failed: {e}")
         return []

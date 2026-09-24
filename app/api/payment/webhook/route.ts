@@ -2,14 +2,12 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import crypto from "crypto";
 
-// Use service role to bypass RLS for webhook
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
-
 export async function POST(req: Request) {
   try {
+    const supabaseAdmin = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!
+    );
     const contentType = req.headers.get("content-type") || "";
     if (!contentType.includes("application/x-www-form-urlencoded") && !contentType.includes("multipart/form-data")) {
       return NextResponse.json({ error: "Invalid Content-Type" }, { status: 400 });
@@ -35,20 +33,28 @@ export async function POST(req: Request) {
 
     const merchantKey = process.env.PAYU_MERCHANT_KEY;
     const salt = process.env.PAYU_MERCHANT_SALT;
+    // IMPORTANT: baseUrl must be determined before any redirect — PayU expects redirects, not JSON
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://jobtrue.ai";
 
     if (!merchantKey || !salt) {
-      console.error("PayU credentials missing in webhook");
-      return NextResponse.json({ error: "Configuration error" }, { status: 500 });
+      // Must redirect — PayU cannot process a JSON 500 response and will retry endlessly
+      console.error("[PayU Webhook] PAYU_MERCHANT_KEY or PAYU_MERCHANT_SALT missing in env!");
+      return Response.redirect(`${baseUrl}/payment/failure?reason=config_error`, 302);
     }
 
-    // Reverse Hash check: sha512(SALT|status|udf10|udf9|udf8|udf7|udf6|udf5|udf4|udf3|udf2|udf1|email|firstname|productinfo|amount|txnid|key)
+    // Reverse Hash check: sha512(SALT|status|udf10|...|udf1|email|firstname|productinfo|amount|txnid|key)
     const reverseHashString = `${salt}|${status}||||||||||${plan}|${email}|${firstname}|${productinfo}|${amount}|${txnid}|${merchantKey}`;
     const computedHash = crypto.createHash("sha512").update(reverseHashString).digest("hex");
 
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-
     if (computedHash !== receivedHash) {
-      console.error("Hash mismatch!", { computedHash, receivedHash });
+      // Security event — log details for audit
+      console.error("[PayU Webhook] Hash mismatch — possible tampered request!", {
+        txnid,
+        email,
+        amount,
+        status,
+        computedHash: computedHash.slice(0, 16) + "...", // Don't log full hash
+      });
       return Response.redirect(`${baseUrl}/payment/failure?reason=hash_mismatch`, 302);
     }
 

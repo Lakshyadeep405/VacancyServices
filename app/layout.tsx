@@ -3,6 +3,7 @@ import "./globals.css";
 import LayoutWrapper from "@/components/LayoutWrapper";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://jobtrue.ai"),
   title: "Jobtrue | AI-Powered Job Search with Match Scoring",
   description: "Find your dream job 10x faster. Upload your resume and get instant match scores for thousands of developer, designer, and business roles in India's top startups.",
   keywords: ["jobs in india", "ai matching", "job search", "software engineer jobs", "startup jobs", "resume scoring"],
