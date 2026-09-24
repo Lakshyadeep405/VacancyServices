@@ -7,6 +7,8 @@ import Link from "next/link";
 import { createClientComponentClient } from "@/lib/supabase";
 import ScoreCircle from "@/components/ScoreCircle";
 import SalaryLookupCard from "@/components/SalaryLookupCard";
+import InsiderConnections from "@/components/InsiderConnections";
+import JobTrustBadge from "@/components/JobTrustBadge";
 import { ArrowLeft, Building, MapPin, Zap, Briefcase, Calendar, CheckCircle2, XCircle, Sparkles, Heart } from "@/components/Icons";
 import type { Job, MatchScore } from "@/lib/types";
 
@@ -148,8 +150,11 @@ export default function JobDetailsClient({
                 <Building className="text-slate-400" size={24} />
               </div>
               <div>
-                <div className="font-bold text-slate-800">{job.company}</div>
-                <div className="text-sm text-slate-500">{job.category || "Information Technology"} • Growth Stage</div>
+                <div className="font-bold text-slate-800 text-lg flex items-center gap-2">
+                  <span>{job.company}</span>
+                  <JobTrustBadge job={job} />
+                </div>
+                <div className="text-sm text-slate-500 mt-0.5">{job.category || "Information Technology"} • Growth Stage</div>
               </div>
             </div>
 
@@ -189,6 +194,12 @@ export default function JobDetailsClient({
             role={job.title} 
             location={job.city || "India"} 
             experienceLevel={job.experience_required || "mid"} 
+          />
+
+          {/* Insider Connections & Referral Finder (Jobright feature) */}
+          <InsiderConnections 
+            company={job.company} 
+            role={job.title} 
           />
           
         </div>
@@ -280,6 +291,25 @@ export default function JobDetailsClient({
               }`}
             >
               <Heart size={18} fill={isSaved ? "currentColor" : "none"} /> {isSaved ? "Saved Job" : "Save Job"}
+            </button>
+
+            <button
+              onClick={() => {
+                if (typeof window !== "undefined") {
+                  window.dispatchEvent(
+                    new CustomEvent("open-truepilot", {
+                      detail: {
+                        job,
+                        action: "evaluate_fit",
+                      },
+                    })
+                  );
+                }
+              }}
+              className="w-full py-3.5 rounded-full font-bold text-sm bg-slate-950 text-white hover:bg-slate-900 border border-slate-800 transition-all flex items-center justify-center gap-2 shadow-sm group active:scale-98"
+            >
+              <Sparkles size={18} className="text-[#00E599] group-hover:rotate-12 transition-transform" />
+              <span>Ask TruePilot AI Copilot</span>
             </button>
           </div>
 

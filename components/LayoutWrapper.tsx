@@ -3,6 +3,7 @@ import { usePathname } from "next/navigation";
 import Navbar from "./Navbar";
 import Sidebar from "./Sidebar";
 import Footer from "./Footer";
+import TruePilotDrawer from "./TruePilotDrawer";
 
 export default function LayoutWrapper({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -16,6 +17,7 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
           {children}
         </main>
         <Footer />
+        <TruePilotDrawer />
       </div>
     );
   }
@@ -31,6 +33,7 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
       <div className="lg:ml-[80px]">
         <Footer />
       </div>
+      <TruePilotDrawer />
     </div>
   );
 }

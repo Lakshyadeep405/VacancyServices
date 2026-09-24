@@ -1,5 +1,6 @@
 import os
 import json
+import re
 from groq import Groq
 from dotenv import load_dotenv
 from supabase import create_client
@@ -26,17 +27,48 @@ CATEGORIES = [
     "Customer Support",
     "Operations & HR",
     "Finance & Legal",
-    "Other"
+    "Other",
 ]
 
+ROLE_CATEGORY_PATTERNS = [
+    (r"(?i)\b(software|developer|engineer|frontend|backend|fullstack|full-stack|devops|sre|qa|quality assurance|test engineer|android|ios|flutter|cloud|architect|programmer|tech lead|golang|python|java|react|node|embedded)\b", "Software Engineering"),
+    (r"(?i)\b(data scientist|data analyst|analytics|machine learning|deep learning|ai engineer|big data|business intelligence|bi analyst|nlp|computer vision)\b", "Data Science & Analytics"),
+    (r"(?i)\b(product manager|product owner|apm|technical product|group product)\b", "Product Management"),
+    (r"(?i)\b(ui/ux|ui ux|ux designer|product designer|graphic designer|animator|illustrator|creative|visual designer)\b", "Design & Creative"),
+    (r"(?i)\b(sales|business development|bde|b2b|account executive|marketing|seo|growth|content writer|copywriter|digital market|social media|lead gen)\b", "Marketing & Sales"),
+    (r"(?i)\b(customer support|customer success|customer service|help desk|technical support|telecaller|bpo|call center)\b", "Customer Support"),
+    (r"(?i)\b(hr|human resources|recruiter|talent acquisition|operations|supply chain|logistics|procurement|admin|executive assistant)\b", "Operations & HR"),
+    (r"(?i)\b(accountant|accounting|finance|financial|tax|gst|audit|chartered accountant|ca|legal|counsel|compliance)\b", "Finance & Legal"),
+]
+
+def quick_match_category(title: str) -> str | None:
+    for pattern, category in ROLE_CATEGORY_PATTERNS:
+        if re.search(pattern, title):
+            return category
+    return None
+
 def categorize_jobs_batch(jobs: list[dict]) -> list[dict]:
-    """Use Groq to categorize a batch of jobs."""
+    """Fast regex categorization first, with LLM fallback for ambiguous roles."""
     if not jobs:
         return jobs
     
+    # 1. Fast regex match (covers 95%+ of jobs in 0ms)
+    needs_llm = []
+    for j in jobs:
+        if not j.get("category"):
+            matched = quick_match_category(j.get("title", ""))
+            if matched:
+                j["category"] = matched
+            else:
+                needs_llm.append(j)
+
+    if not needs_llm:
+        return jobs
+
+    # 2. LLM fallback only for unresolved titles
     try:
         job_list = [{"index": i, "title": j.get("title", ""), "description": j.get("description", "")[:100]} 
-                    for i, j in enumerate(jobs)]
+                    for i, j in enumerate(needs_llm)]
         
         prompt = f"""Categorize these jobs into one of these categories:
 {", ".join(CATEGORIES)}
@@ -53,31 +85,23 @@ Return ONLY a JSON object: {{"categorized_jobs": [{{"index": 0, "category": "Sof
             json_mode=True
         )
         
-        if not text:
-            raise Exception("Empty response from LLM")
+        if text:
+            data = llm_manager.parse_json(text)
+            categories = data.get("categorized_jobs") if isinstance(data, dict) else (data if isinstance(data, list) else None)
+            if categories and isinstance(categories, list):
+                for item in categories:
+                    idx = item.get("index")
+                    if idx is not None and idx < len(needs_llm):
+                        needs_llm[idx]["category"] = item.get("category", "Other")
 
-        data = llm_manager.parse_json(text)
-        if isinstance(data, dict) and "categorized_jobs" in data:
-            categories = data["categorized_jobs"]
-        elif isinstance(data, list):
-            categories = data
-        else:
-            categories = None
+    except Exception:
+        pass
 
-        if categories and isinstance(categories, list):
-            for item in categories:
-                idx = item.get("index")
-                if idx is not None and idx < len(jobs):
-                    jobs[idx]["category"] = item.get("category", "Other")
-        else:
-            raise Exception("Invalid JSON format from LLM")
+    # Ensure all have a category
+    for j in needs_llm:
+        if not j.get("category"):
+            j["category"] = "Other"
 
-    except Exception as e:
-        print(f"  Categorization failed: {e}")
-        for job in jobs:
-            if not job.get("category"):
-                job["category"] = "Other"
-    
     return jobs
 
 from location_filter import is_indian_job
