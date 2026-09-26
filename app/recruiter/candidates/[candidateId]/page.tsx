@@ -3,6 +3,7 @@ import { createServerComponentClient } from "@/lib/supabase";
 import Link from "next/link";
 import { ArrowLeft, Mail, MapPin, Calendar, FileText, GraduationCap, Briefcase, CheckCircle2 } from "@/components/Icons";
 import { redirect } from "next/navigation";
+import { sanitizeApplyUrl } from "@/lib/sanitize";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +23,36 @@ export default async function CandidateProfilePage({ params }: { params: { candi
 
   if (!recruiter) redirect("/recruiter/onboarding");
 
-  // 2. Fetch Candidate with User data
+  // 2. Authorization check: Ensure candidate applied to at least one job posted by this recruiter
+  const { data: application } = await supabase
+    .from("job_applications")
+    .select(`
+      id,
+      jobs!inner(recruiter_id)
+    `)
+    .eq("candidate_id", params.candidateId)
+    .eq("jobs.recruiter_id", recruiter.id)
+    .limit(1)
+    .maybeSingle();
+
+  if (!application) {
+    return (
+      <div className="p-8 text-center mt-20 max-w-md mx-auto">
+        <div className="w-16 h-16 bg-red-50 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4 font-black text-2xl">
+          !
+        </div>
+        <h2 className="text-2xl font-bold text-navy">Profile Unavailable</h2>
+        <p className="text-slate-500 mt-2 font-medium text-sm">
+          Recruiters can only view full profiles of candidates who have actively submitted applications to their job postings.
+        </p>
+        <Link href="/recruiter/jobs" className="text-electric mt-6 inline-block font-bold hover:underline">
+          Back to My Jobs
+        </Link>
+      </div>
+    );
+  }
+
+  // 3. Fetch Candidate with User data
   // We join users to get full_name and email
   const { data: candidate, error } = await supabase
     .from("candidates")
@@ -51,6 +81,8 @@ export default async function CandidateProfilePage({ params }: { params: { candi
     email: candidate.users?.email || "",
   };
 
+  const safeResumeUrl = candidateData.resume_url ? sanitizeApplyUrl(candidateData.resume_url) : null;
+
   return (
     <div className="p-8 max-w-5xl mx-auto">
       <Link 
@@ -74,10 +106,11 @@ export default async function CandidateProfilePage({ params }: { params: { candi
               <span className="flex items-center gap-1.5"><Calendar size={16} className="text-slate-300"/> {candidateData.experience_years || 0} Years Experience</span>
             </div>
             <div className="pt-4 flex justify-center md:justify-start gap-3">
-               {candidateData.resume_url ? (
+               {safeResumeUrl ? (
                  <a 
-                   href={candidateData.resume_url} 
+                   href={safeResumeUrl} 
                    target="_blank" 
+                   rel="noopener noreferrer"
                    className="bg-navy text-white px-6 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 hover:bg-slate-800 transition-all shadow-lg shadow-navy/20"
                  >
                    <FileText size={16} /> View Resume

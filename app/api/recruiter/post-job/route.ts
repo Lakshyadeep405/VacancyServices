@@ -12,11 +12,7 @@ const CATEGORIES = [
   "Business Development", "Consulting", "Research", "Other"
 ];
 
-// Recruiter plan limits
-const RECRUITER_POST_LIMITS: Record<string, number> = {
-  recruiter_free: 1,   // 1 free post ever
-  recruiter_pro:  50,  // 50 concurrent active posts
-};
+import { RECRUITER_PLANS } from "@/lib/plans";
 
 const RECRUITER_APPLICANT_LIMITS: Record<string, number> = {
   recruiter_free: 5,        // only 5 candidates can apply per job on free
@@ -72,7 +68,7 @@ export async function POST(req: Request) {
       effectivePlan = "recruiter_free";
     }
 
-    const postLimit = RECRUITER_POST_LIMITS[effectivePlan] ?? 1;
+    const postLimit = RECRUITER_PLANS[effectivePlan]?.maxJobs ?? 1;
     const applicantLimit = RECRUITER_APPLICANT_LIMITS[effectivePlan] ?? 5;
 
     // 2. Check how many active jobs recruiter already has

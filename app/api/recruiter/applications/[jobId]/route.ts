@@ -22,30 +22,62 @@ export async function GET(req: Request, { params }: { params: { jobId: string } 
 
     const jobId = params.jobId;
 
-    // Fetch applications joined with candidates and match_scores
-    // Note: match_scores join depends on candidate_id AND job_id matching
+    // 1. Resolve recruiter profile from authenticated user
+    const { data: recruiter } = await supabase
+      .from("recruiters")
+      .select("id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (!recruiter) {
+      return NextResponse.json({ error: "Forbidden: Recruiter profile required" }, { status: 403 });
+    }
+
+    // 2. IDOR check: verify that this job belongs to the authenticated recruiter
+    const { data: job } = await supabase
+      .from("jobs")
+      .select("id")
+      .eq("id", jobId)
+      .eq("recruiter_id", recruiter.id)
+      .maybeSingle();
+
+    if (!job) {
+      return NextResponse.json({ error: "Job not found or access denied" }, { status: 404 });
+    }
+
+    // 3. Fetch applications using column allowlist
     const { data: applications, error } = await supabase
       .from("job_applications")
       .select(`
-        *,
+        id,
+        status,
+        applied_at,
+        notes,
+        candidate_id,
         candidate:candidates (
-          *,
-          user:users (email)
+          id,
+          phone,
+          college,
+          cgpa,
+          skills,
+          resume_skills,
+          experience_years,
+          city
         )
       `)
       .eq("job_id", jobId);
 
     if (error) throw error;
 
-    // Manually fetch match scores to ensure accuracy (Supabase join on non-FK is tricky)
-    const candidateIds = applications.map(a => a.candidate_id);
+    // Fetch match scores for this job
+    const candidateIds = (applications || []).map(a => a.candidate_id);
     const { data: scores } = await supabase
       .from("match_scores")
-      .select("*")
+      .select("candidate_id, score, matched_skills, missing_skills, one_line_reason")
       .eq("job_id", jobId)
       .in("candidate_id", candidateIds);
     
-    const formatted = applications.map(app => {
+    const formatted = (applications || []).map(app => {
       const score = scores?.find(s => s.candidate_id === app.candidate_id);
       return {
         ...app,
@@ -59,6 +91,6 @@ export async function GET(req: Request, { params }: { params: { jobId: string } 
     return NextResponse.json(formatted);
 
   } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return NextResponse.json({ error: "Failed to fetch applications" }, { status: 500 });
   }
 }

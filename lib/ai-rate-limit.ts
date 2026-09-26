@@ -1,19 +1,10 @@
 /**
- * ai-rate-limit.ts
+ * lib/ai-rate-limit.ts
  * Server-side per-user daily AI usage limiter backed by Supabase.
- * Prevents a single user from exhausting the Gemini quota.
- *
- * Prerequisites: run ai_usage_migration.sql to create the ai_usage table.
+ * Executes atomic increment via RPC increment_ai_usage to prevent race conditions.
  */
 import { createClient } from "@supabase/supabase-js";
-
-// Daily AI call limits per plan (free unlocked during 10-day promotional period)
-const AI_DAILY_LIMITS: Record<string, number> = {
-  free:     99999, // 100% Free during 10-day launch
-  pro:      99999,
-  premium:  99999,
-  ultra:    99999,
-};
+import { AI_LIMITS } from "@/lib/plans";
 
 export interface RateLimitResult {
   allowed: boolean;
@@ -24,16 +15,12 @@ export interface RateLimitResult {
 }
 
 /**
- * Check if the user is within their daily AI call limit, and if so, increment.
- * Call this at the TOP of every AI API route before invoking Gemini.
- *
- * @param userId   - Supabase user.id
- * @param plan     - The user's current plan (e.g. "free", "pro")
- * @returns RateLimitResult
+ * Check if the user is within their daily AI call limit, and if so, atomically increment.
+ * Call this at the TOP of every AI API route before invoking Gemini/Groq.
  */
 export async function checkAndIncrementAIUsage(
   userId: string,
-  plan: string
+  plan: string = "free"
 ): Promise<RateLimitResult> {
   const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -41,8 +28,8 @@ export async function checkAndIncrementAIUsage(
     { auth: { persistSession: false, autoRefreshToken: false } }
   );
 
-  // Resolve effective limit for this plan (default to free)
-  const limit = AI_DAILY_LIMITS[plan] ?? AI_DAILY_LIMITS["free"];
+  // Resolve effective limit for this plan from centralized lib/plans
+  const limit = AI_LIMITS[plan] ?? AI_LIMITS["free"] ?? 10;
 
   // Today's date in IST (UTC+5:30) as a date string "YYYY-MM-DD"
   const nowUtc = new Date();
@@ -50,7 +37,24 @@ export async function checkAndIncrementAIUsage(
   const nowIst = new Date(nowUtc.getTime() + istOffsetMs);
   const todayIst = nowIst.toISOString().slice(0, 10); // "YYYY-MM-DD"
 
-  // Upsert: if no row for today, insert with count=0; then read the current count
+  // 1. Try atomic database RPC increment
+  const { data: rpcCount, error: rpcError } = await supabase.rpc("increment_ai_usage", {
+    p_user_id: userId,
+    p_date: todayIst,
+  });
+
+  if (!rpcError && typeof rpcCount === "number") {
+    const allowed = rpcCount <= limit;
+    return {
+      allowed,
+      used: rpcCount,
+      limit,
+      remaining: Math.max(0, limit - rpcCount),
+      resetInfo: allowed ? "Resets at midnight IST" : "Daily AI quota exceeded. Resets at midnight IST.",
+    };
+  }
+
+  // 2. Fallback to direct table upsert if RPC is unavailable
   const { data: existing, error: selectError } = await supabase
     .from("ai_usage")
     .select("id, count")
@@ -59,28 +63,25 @@ export async function checkAndIncrementAIUsage(
     .maybeSingle();
 
   if (selectError) {
-    // On DB error, fail open (allow the call) to avoid blocking users during outages
     console.error("[AI Rate Limit] DB select error:", selectError.message);
     return { allowed: true, used: 0, limit, remaining: limit, resetInfo: "Resets at midnight IST" };
   }
 
   const currentCount = existing?.count ?? 0;
-
   if (currentCount >= limit) {
     return {
       allowed: false,
       used: currentCount,
       limit,
       remaining: 0,
-      resetInfo: "Resets at midnight IST. Upgrade your plan for more.",
+      resetInfo: "Daily AI quota exceeded. Resets at midnight IST. Upgrade for higher limits.",
     };
   }
 
-  // Increment (upsert)
   if (existing) {
     await supabase
       .from("ai_usage")
-      .update({ count: currentCount + 1 })
+      .update({ count: currentCount + 1, updated_at: new Date().toISOString() })
       .eq("id", existing.id);
   } else {
     await supabase.from("ai_usage").insert({
@@ -94,7 +95,7 @@ export async function checkAndIncrementAIUsage(
     allowed: true,
     used: currentCount + 1,
     limit,
-    remaining: limit - (currentCount + 1),
+    remaining: Math.max(0, limit - (currentCount + 1)),
     resetInfo: "Resets at midnight IST",
   };
 }

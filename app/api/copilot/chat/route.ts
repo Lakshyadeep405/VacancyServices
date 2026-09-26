@@ -31,32 +31,33 @@ export async function POST(req: Request) {
     data: { user },
   } = await supabaseAuth.auth.getUser();
 
-  // If user is authenticated, check rate limits based on plan
-  let plan = "free";
-  if (user) {
-    const supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!,
-      { auth: { persistSession: false, autoRefreshToken: false } }
+  if (!user) {
+    return Response.json({ error: "Please log in to use TruePilot AI Copilot." }, { status: 401 });
+  }
+
+  const supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    { auth: { persistSession: false, autoRefreshToken: false } }
+  );
+
+  const { data: profile } = await supabase
+    .from("candidates")
+    .select("plan")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  const plan = profile?.plan || "free";
+
+  const usage = await checkAndIncrementAIUsage(user.id, plan);
+  if (!usage.allowed) {
+    return Response.json(
+      {
+        error: `Daily AI copilot limit reached (${usage.used}/${usage.limit}). Upgrade your plan for higher daily limits or try again tomorrow.`,
+        resetInfo: usage.resetInfo,
+      },
+      { status: 429 }
     );
-    const { data: profile } = await supabase
-      .from("candidates")
-      .select("plan")
-      .eq("user_id", user.id)
-      .maybeSingle();
-
-    plan = profile?.plan || "free";
-
-    const usage = await checkAndIncrementAIUsage(user.id, plan);
-    if (!usage.allowed) {
-      return Response.json(
-        {
-          error: `Daily AI copilot limit reached (${usage.used}/${usage.limit}). Upgrade your plan for higher daily limits or try again tomorrow.`,
-          resetInfo: usage.resetInfo,
-        },
-        { status: 429 }
-      );
-    }
   }
 
   try {

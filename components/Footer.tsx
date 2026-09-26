@@ -75,9 +75,10 @@ export default function Footer() {
           <p className="text-slate-400 text-xs font-semibold">
             &copy; {currentYear} VacancyServices. All rights reserved.
           </p>
-          <div className="flex space-x-6">
+          <div className="flex flex-wrap gap-4 md:gap-6">
             <Link href="/privacy" className="text-xs font-semibold text-slate-400 hover:text-navy transition-colors">Privacy Policy</Link>
             <Link href="/terms" className="text-xs font-semibold text-slate-400 hover:text-navy transition-colors">Terms of Service</Link>
+            <Link href="/refund-policy" className="text-xs font-semibold text-slate-400 hover:text-navy transition-colors">Cancellation &amp; Refund</Link>
           </div>
         </div>
       </div>

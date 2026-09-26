@@ -3,13 +3,7 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
-// Daily limits per plan (free upgraded to unlimited for 10-day promotional period)
-const DAILY_LIMITS: Record<string, number> = {
-  free:    999999, // 100% Free during 10-day launch
-  pro:     999999,
-  premium: 999999,
-  ultra:   999999,
-};
+import { PLAN_LIMITS, type PlanType } from "@/lib/plans";
 
 export async function GET(req: Request) {
   const cookieStore = cookies();
@@ -83,7 +77,7 @@ export async function GET(req: Request) {
     effectivePlan = "free";
   }
 
-  const limit = DAILY_LIMITS[effectivePlan] ?? DAILY_LIMITS["free"];
+  const limit = PLAN_LIMITS[effectivePlan as PlanType] ?? PLAN_LIMITS["free"];
 
   // 2. Count today's applications (reset at midnight IST)
   const now = new Date();

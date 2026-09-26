@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import crypto from "crypto";
 import { createClient } from "@supabase/supabase-js";
+import { CANDIDATE_PLANS, RECRUITER_PLANS } from "@/lib/plans";
 
 export async function POST(req: Request) {
   const cookieStore = cookies();
@@ -25,16 +26,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { plan, amount, planName } = await req.json();
+    const body = await req.json();
+    const plan = String(body.plan || "").trim();
 
-    if (!plan || !amount || !planName) {
-      return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
-    }
-
-    // FIXED: Validate amount as positive number
-    const parsedAmount = parseFloat(amount);
-    if (isNaN(parsedAmount) || parsedAmount <= 0) {
-      return NextResponse.json({ error: "Invalid amount" }, { status: 400 });
+    if (!plan) {
+      return NextResponse.json({ error: "Missing required field: plan" }, { status: 400 });
     }
 
     // 1. Determine if user is candidate or recruiter
@@ -152,6 +148,19 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "User profile setup is incomplete. Please try logging out and in again." }, { status: 404 });
     }
 
+    const catalog = profileType === "recruiter" ? RECRUITER_PLANS : CANDIDATE_PLANS;
+    if (!Object.prototype.hasOwnProperty.call(catalog, plan)) {
+      return NextResponse.json({ error: "Invalid subscription plan requested" }, { status: 400 });
+    }
+
+    const planConfig = catalog[plan as keyof typeof catalog];
+    if (planConfig.pricePaise <= 0) {
+      return NextResponse.json({ error: "Cannot initiate payment for a free plan" }, { status: 400 });
+    }
+
+    const amount = (planConfig.pricePaise / 100).toFixed(2);
+    const productInfo = planConfig.name;
+
     const merchantKey = process.env.PAYU_MERCHANT_KEY;
     const salt = process.env.PAYU_MERCHANT_SALT;
     const payuUrl = process.env.NODE_ENV === "production" 
@@ -163,7 +172,6 @@ export async function POST(req: Request) {
     }
 
     const txnId = `TXN_${Date.now()}_${Math.random().toString(36).substring(7)}`;
-    const productInfo = planName;
     const email = user.email;
 
     // surl and furl - should be absolute URLs

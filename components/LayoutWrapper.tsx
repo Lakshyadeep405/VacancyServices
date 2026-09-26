@@ -17,7 +17,8 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
     pathname === "/recruiter/onboarding" ||
     pathname === "/pricing" ||
     pathname === "/terms" ||
-    pathname === "/privacy";
+    pathname === "/privacy" ||
+    pathname === "/refund-policy";
 
   if (isMarketing) {
     return (

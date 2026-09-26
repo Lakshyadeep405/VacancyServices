@@ -3,6 +3,7 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { createClient } from "@supabase/supabase-js";
 import pdf from "pdf-parse";
+import { extractCandidateSkills, scoreCandidateJobs } from "@/lib/candidate-processing";
 
 // Increase max payload size limit to accommodate large PDFs (Next.js 14 route handlers)
 export const maxDuration = 60; // 60 seconds
@@ -193,22 +194,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Failed to save candidate profile" }, { status: 500 });
     }
 
-    // Automatically trigger skill extraction (wait for it since Groq is fast and prevents races)
+    // Automatically trigger skill extraction and job scoring in-process (avoid serverless HTTP self-fetch)
     try {
-      const cookieHeader = request.headers.get("cookie") || "";
-      const baseUrl = request.headers.get("origin") || request.headers.get("referer") || "http://localhost:3000";
-      const actualUrl = baseUrl.endsWith("/") ? baseUrl.slice(0, -1) : baseUrl;
-      await fetch(`${actualUrl}/api/extract-resume-skills`, {
-        method: "POST",
-        headers: { 
-          "Content-Type": "application/json",
-          "Cookie": cookieHeader
-        },
-        body: JSON.stringify({ candidateId: insertData.id }),
-      });
+      await extractCandidateSkills(insertData.id);
+      await scoreCandidateJobs(insertData.id);
     } catch (extractErr) {
-      console.error("Preemptive skill extraction failed:", extractErr);
-      // We don't fail the upload just because extraction failed
+      console.error("Preemptive skill extraction/scoring failed:", extractErr);
+      // We don't fail the upload just because background extraction/scoring encountered an issue
     }
 
     return NextResponse.json({ success: true, candidateId: insertData.id });

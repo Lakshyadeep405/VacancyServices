@@ -14,12 +14,37 @@ const safeFetch = async (url: RequestInfo | URL, options?: RequestInit) => {
   }
 };
 
+function assertAnonKey(key: string | undefined) {
+  if (!key) return;
+  try {
+    const parts = key.split(".");
+    if (parts.length === 3) {
+      const payloadStr = typeof atob === "function" 
+        ? atob(parts[1]) 
+        : Buffer.from(parts[1], "base64").toString("utf-8");
+      const payload = JSON.parse(payloadStr);
+      if (payload.role && payload.role !== "anon") {
+        const errorMsg = `CRITICAL CONFIG ERROR: NEXT_PUBLIC_SUPABASE_ANON_KEY has role '${payload.role}'. Must be 'anon'. Rejecting to prevent admin key leakage.`;
+        console.error(errorMsg);
+        if (process.env.NODE_ENV === "production") {
+          throw new Error(errorMsg);
+        }
+      }
+    }
+  } catch (e: any) {
+    if (process.env.NODE_ENV === "production" && e.message.includes("CRITICAL CONFIG ERROR")) {
+      throw e;
+    }
+  }
+}
+
 function checkEnv() {
   if (!supabaseUrl || !supabaseAnonKey) {
     if (process.env.NODE_ENV === 'production' && typeof window !== 'undefined') {
        throw new Error("Missing required Supabase environment variables");
     }
   }
+  assertAnonKey(supabaseAnonKey);
 }
 
 /**

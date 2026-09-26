@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import crypto from "crypto";
+import { CANDIDATE_PLANS, RECRUITER_PLANS } from "@/lib/plans";
 
 export async function POST(req: Request) {
   try {
@@ -59,23 +60,42 @@ export async function POST(req: Request) {
     }
 
     if (status === "success") {
-      // FIXED: Add idempotency check
-      const { data: existingSub } = await supabaseAdmin
+      // 1. Fetch pending subscription record
+      const { data: existingSub, error: findError } = await supabaseAdmin
         .from("subscriptions")
-        .select("id, status")
+        .select("id, status, plan, amount, candidate_id, recruiter_id")
         .eq("payu_txn_id", txnid)
-        .single();
+        .maybeSingle();
       
-      if (existingSub && existingSub.status === "success") {
-        // Already processed, skip duplicate
+      if (findError || !existingSub) {
+        console.error("[PayU Webhook] Subscription record not found for txn:", txnid);
+        return Response.redirect(`${baseUrl}/payment/failure?reason=transaction_not_found`, 302);
+      }
+
+      if (existingSub.status === "success") {
+        // Idempotent: already processed
         return Response.redirect(`${baseUrl}/payment/success?already_processed=true`, 302);
       }
 
-      // 1. Update subscription record
-      const expiresAt = new Date();
-      expiresAt.setMonth(expiresAt.getMonth() + 1); // 1 month plan
+      // Security check: verify paid amount matches subscription expected amount
+      const expectedAmount = parseFloat(existingSub.amount);
+      const receivedAmount = parseFloat(amount);
+      if (isNaN(expectedAmount) || isNaN(receivedAmount) || Math.abs(expectedAmount - receivedAmount) > 0.01) {
+        console.error("[PayU Webhook] Amount tampering detected!", { expectedAmount, receivedAmount, txnid });
+        return Response.redirect(`${baseUrl}/payment/failure?reason=amount_mismatch`, 302);
+      }
 
-      const { data: sub, error: subError } = await supabaseAdmin
+      // Re-derive plan strictly from the database subscription record
+      const verifiedPlan = existingSub.plan;
+      const catalog = existingSub.recruiter_id ? RECRUITER_PLANS : CANDIDATE_PLANS;
+      const planConfig = catalog[verifiedPlan as keyof typeof catalog];
+      const monthsValid = planConfig?.monthsValid || 1;
+
+      const expiresAt = new Date();
+      expiresAt.setMonth(expiresAt.getMonth() + monthsValid);
+
+      // 2. Update subscription record
+      const { error: subError } = await supabaseAdmin
         .from("subscriptions")
         .update({
           status: "success",
@@ -83,39 +103,37 @@ export async function POST(req: Request) {
           plan_started_at: new Date().toISOString(),
           plan_expires_at: expiresAt.toISOString(),
         })
-        .eq("payu_txn_id", txnid)
-        .select("candidate_id, recruiter_id")
-        .single();
+        .eq("id", existingSub.id);
 
-      if (subError || !sub) {
+      if (subError) {
         console.error("Failed to update subscription:", subError);
         return Response.redirect(`${baseUrl}/payment/failure?reason=db_error`, 302);
       }
 
-      // 2. Update candidate or recruiter plan
-      if (sub.candidate_id) {
+      // 3. Update candidate or recruiter profile
+      if (existingSub.candidate_id) {
         const { error: candError } = await supabaseAdmin
           .from("candidates")
           .update({
-            plan: plan,
+            plan: verifiedPlan,
             plan_expires_at: expiresAt.toISOString(),
           })
-          .eq("id", sub.candidate_id);
+          .eq("id", existingSub.candidate_id);
 
         if (candError) console.error("Failed to update candidate plan:", candError);
-      } else if (sub.recruiter_id) {
+      } else if (existingSub.recruiter_id) {
         const { error: recError } = await supabaseAdmin
           .from("recruiters")
           .update({
-            plan: plan,
+            plan: verifiedPlan,
             plan_expires_at: expiresAt.toISOString(),
           })
-          .eq("id", sub.recruiter_id);
+          .eq("id", existingSub.recruiter_id);
 
         if (recError) console.error("Failed to update recruiter plan:", recError);
       }
 
-      return Response.redirect(`${baseUrl}/payment/success?plan=${plan}`, 302);
+      return Response.redirect(`${baseUrl}/payment/success?plan=${encodeURIComponent(verifiedPlan)}`, 302);
     } else {
       // Payment failed or cancelled
       await supabaseAdmin

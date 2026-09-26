@@ -58,13 +58,20 @@ export function sanitizeForPrompt(text: string, maxLength = 4000): string {
 }
 
 /**
- * Sanitize a short string (names, titles) — stricter, shorter limit.
+ * Sanitize an external URL — ensures protocol is strictly http: or https:
+ * Prevents javascript: or data: URI execution in window.open or href attributes.
  */
-export function sanitizeShort(text: string, maxLength = 200): string {
-  if (!text || typeof text !== "string") return "";
-  return text
-    .replace(/[<>{}\[\]]/g, "")
-    .replace(/\0/g, "")
-    .trim()
-    .substring(0, maxLength);
+export function sanitizeApplyUrl(url: string | null | undefined): string | null {
+  if (!url || typeof url !== "string") return null;
+  try {
+    const trimmed = url.trim();
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      return parsed.toString();
+    }
+    return null;
+  } catch {
+    return null;
+  }
 }
+

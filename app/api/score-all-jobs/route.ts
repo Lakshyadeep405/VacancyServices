@@ -1,11 +1,33 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import { cookies } from "next/headers";
 import { createClient } from "@supabase/supabase-js";
-import { computeScore } from "@/lib/scoring";
+import { scoreCandidateJobs } from "@/lib/candidate-processing";
 
-export const maxDuration = 300; // 5 minutes
+export const maxDuration = 60; // Safe timeout for serverless
 
 export async function POST(req: NextRequest) {
-  // Service role for DB operations
+  const cookieStore = cookies();
+
+  // 1. Authenticate caller
+  const supabaseAuth = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        get(name: string) { return cookieStore.get(name)?.value; },
+        set(name: string, value: string, options: CookieOptions) { cookieStore.set({ name, value, ...options }); },
+        remove(name: string, options: CookieOptions) { cookieStore.set({ name, value: "", ...options }); },
+      },
+    }
+  );
+
+  const { data: { user } } = await supabaseAuth.auth.getUser();
+  if (!user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  // Service role for DB verification
   const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
@@ -19,76 +41,27 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Missing candidateId" }, { status: 400 });
     }
 
-    // 1. Fetch Candidate skills
-    const { data: candidate } = await supabase
+    // 2. Verify candidate belongs to authenticated user
+    const { data: candidateProfile } = await supabase
       .from("candidates")
-      .select("resume_skills, experience_years")
+      .select("id, user_id")
       .eq("id", candidateId)
       .maybeSingle();
 
-    if (!candidate) {
-      return NextResponse.json({ error: "Candidate not found" }, { status: 404 });
+    if (!candidateProfile || candidateProfile.user_id !== user.id) {
+      return NextResponse.json({ error: "Forbidden: You can only score jobs for your own profile" }, { status: 403 });
     }
 
-    const resumeSkills = candidate.resume_skills || [];
-    const experienceYears = Number(candidate.experience_years) || 0;
+    // 3. Score active jobs (capped at 200 to prevent unbounded serverless timeouts)
+    const count = await scoreCandidateJobs(candidateId, 200);
 
-    // 2. Fetch ALL Active Jobs
-    // Note: If there are >10,000 jobs, we might need to batch this fetch
-    const { data: jobs, error: jobsError } = await supabase
-      .from("jobs")
-      .select("id, title, skills_required, experience_required")
-      .eq("is_active", true);
-
-    if (jobsError) throw jobsError;
-    if (!jobs || jobs.length === 0) {
-      return NextResponse.json({ success: true, count: 0 });
-    }
-
-    console.log(`Scoring ${jobs.length} jobs for candidate ${candidateId}...`);
-
-    // 3. Compute scores in memory (fast)
-    const newRecords = jobs.map(job => {
-      const scoreResult = computeScore(
-        resumeSkills,
-        job.skills_required || [],
-        experienceYears,
-        job.experience_required || "",
-        job.id
-      );
-
-      return {
-        candidate_id: candidateId,
-        job_id: job.id,
-        score: scoreResult.score,
-        matched_skills: scoreResult.matched_skills,
-        missing_skills: scoreResult.missing_skills,
-        one_line_reason: scoreResult.one_line_reason,
-        computed_at: new Date().toISOString(),
-      };
+    return NextResponse.json({
+      success: true,
+      count,
+      message: `Successfully scored ${count} jobs.`,
     });
-
-    // 4. Batch Upsert to match_scores (Supabase handles up to ~1000 per call comfortably, we'll chunk it)
-    const chunkSize = 1000;
-    for (let i = 0; i < newRecords.length; i += chunkSize) {
-      const chunk = newRecords.slice(i, i + chunkSize);
-      const { error: upsertError } = await supabase
-        .from("match_scores")
-        .upsert(chunk, { onConflict: "candidate_id,job_id" });
-      
-      if (upsertError) {
-        console.error(`Error upserting chunk ${i / chunkSize}:`, upsertError);
-      }
-    }
-
-    return NextResponse.json({ 
-      success: true, 
-      count: newRecords.length,
-      message: `Successfully scored ${newRecords.length} jobs.` 
-    });
-
   } catch (err: any) {
     console.error("Score All Jobs API error:", err);
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return NextResponse.json({ error: err.message || "An unexpected error occurred" }, { status: 500 });
   }
 }

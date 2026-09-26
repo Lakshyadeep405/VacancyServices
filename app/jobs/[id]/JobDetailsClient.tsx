@@ -11,6 +11,7 @@ import InsiderConnections from "@/components/InsiderConnections";
 import JobTrustBadge from "@/components/JobTrustBadge";
 import { ArrowLeft, Building, MapPin, Zap, Briefcase, Calendar, CheckCircle2, XCircle, Sparkles, Heart } from "@/components/Icons";
 import type { Job, MatchScore } from "@/lib/types";
+import { sanitizeApplyUrl } from "@/lib/sanitize";
 
 interface Props {
   job: Job;
@@ -95,7 +96,10 @@ export default function JobDetailsClient({
       
       setApplied(true);
       // Secure: apply_url returned only after passing quota checks
-      if (data.apply_url) window.open(data.apply_url, "_blank");
+      const safeUrl = sanitizeApplyUrl(data.apply_url);
+      if (safeUrl) {
+        window.open(safeUrl, "_blank");
+      }
     } catch (e: any) {
       alert(e.message || "Apply failed");
     } finally {

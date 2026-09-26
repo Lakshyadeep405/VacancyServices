@@ -39,10 +39,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Invalid Job ID format" }, { status: 400 });
     }
 
-    // 1. Get Candidate ID and Plan
+    // 1. Get Candidate ID, Plan, and Expiry
     const { data: candidate } = await supabaseAdmin
       .from("candidates")
-      .select("id, plan")
+      .select("id, plan, plan_expires_at")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
       .limit(1)
@@ -52,26 +52,27 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Candidate profile not found. Please complete your profile first." }, { status: 404 });
     }
 
-    // 2. Check Daily Limit
-    const now = new Date();
-    // Calculate start of day in IST (UTC+5:30)
-    const istOffset = 5.5 * 60 * 60 * 1000;
-    const istTime = new Date(now.getTime() + istOffset);
-    istTime.setUTCHours(0, 0, 0, 0);
-    const startOfDayIST = new Date(istTime.getTime() - istOffset);
+    let effectivePlan = (candidate.plan || "free") as PlanType;
+    if (
+      effectivePlan !== "free" &&
+      candidate.plan_expires_at &&
+      new Date(candidate.plan_expires_at) < new Date()
+    ) {
+      effectivePlan = "free";
+    }
 
-    const { count, error: countError } = await supabaseAdmin
+    const limit = PLAN_LIMITS[effectivePlan] ?? PLAN_LIMITS.free;
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const { count } = await supabaseAdmin
       .from("job_applications")
-      .select("*", { count: 'exact', head: true })
+      .select("*", { count: "exact", head: true })
       .eq("candidate_id", candidate.id)
-      .gte("applied_at", startOfDayIST.toISOString());
+      .gte("applied_at", today.toISOString());
 
-    if (countError) throw countError;
-
-    const userPlan = (candidate.plan || "free") as PlanType;
-    const limit = PLAN_LIMITS[userPlan] || 5;
-
-    if (count !== null && count >= limit) {
+    if (count !== null && count !== undefined && count >= limit) {
       return NextResponse.json({ 
         error: `Daily application limit reached (${limit}/day). Upgrade to Pro or Premium to apply to more jobs today!`,
         limitReached: true,

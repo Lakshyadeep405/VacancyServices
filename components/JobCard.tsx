@@ -5,6 +5,7 @@ import ScoreCircle from "./ScoreCircle";
 import JobTrustBadge from "./JobTrustBadge";
 import { Clock, MapPin, Building, Briefcase, Calendar, Heart, Zap, Sparkles } from "@/components/Icons";
 import type { Job, MatchScore } from "@/lib/types";
+import { sanitizeApplyUrl } from "@/lib/sanitize";
 
 interface JobCardProps {
   job: Job;
@@ -35,7 +36,10 @@ export default function JobCard({ job, matchScore, showScore = true, isInitially
       if (!res.ok) throw new Error(data.error || "Failed to apply");
 
       setApplied(true);
-      if (data.apply_url) window.open(data.apply_url, "_blank");
+      const safeUrl = sanitizeApplyUrl(data.apply_url);
+      if (safeUrl) {
+        window.open(safeUrl, "_blank");
+      }
     } catch (e: any) {
       if (e.message.includes("Daily application limit reached")) {
         alert(e.message);
