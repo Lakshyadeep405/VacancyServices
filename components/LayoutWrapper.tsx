@@ -4,10 +4,20 @@ import Navbar from "./Navbar";
 import Sidebar from "./Sidebar";
 import Footer from "./Footer";
 import TruePilotDrawer from "./TruePilotDrawer";
+import FreePromoModal from "./FreePromoModal";
 
 export default function LayoutWrapper({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const isMarketing = pathname === "/" || pathname === "/login" || pathname === "/signup" || pathname === "/onboarding" || pathname === "/verify-email" || pathname === "/recruiter/onboarding";
+  const isMarketing = 
+    pathname === "/" || 
+    pathname === "/login" || 
+    pathname === "/signup" || 
+    pathname === "/onboarding" || 
+    pathname === "/verify-email" || 
+    pathname === "/recruiter/onboarding" ||
+    pathname === "/pricing" ||
+    pathname === "/terms" ||
+    pathname === "/privacy";
 
   if (isMarketing) {
     return (
@@ -18,6 +28,7 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
         </main>
         <Footer />
         <TruePilotDrawer />
+        <FreePromoModal />
       </div>
     );
   }
@@ -34,6 +45,7 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
         <Footer />
       </div>
       <TruePilotDrawer />
+      <FreePromoModal />
     </div>
   );
 }

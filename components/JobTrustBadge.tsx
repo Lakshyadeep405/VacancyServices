@@ -64,7 +64,7 @@ export function computeJobTrustScore(job: Job): {
 
   if (score >= 85) {
     status = "verified";
-    label = "JobTrue Verified";
+    label = "VacancyServices Verified";
   } else if (score < 60) {
     status = "caution";
     label = "Older Posting";
@@ -124,7 +124,7 @@ export default function JobTrustBadge({ job, compact = false }: JobTrustBadgePro
           <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-800">
             <div className="font-extrabold text-[11px] flex items-center gap-1.5 text-white">
               <ShieldCheck size={14} className="text-[#00E599]" />
-              <span>JobTrue Trust Score: {trust.score}/100</span>
+              <span>VacancyServices Trust Score: {trust.score}/100</span>
             </div>
             <span className="text-[9px] uppercase tracking-wider text-slate-400 font-mono">Anti-Ghost</span>
           </div>

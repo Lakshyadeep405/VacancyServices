@@ -7,12 +7,12 @@
  */
 import { createClient } from "@supabase/supabase-js";
 
-// Daily AI call limits per plan
+// Daily AI call limits per plan (free unlocked during 10-day promotional period)
 const AI_DAILY_LIMITS: Record<string, number> = {
-  free:      10,
-  pro:       60,
-  premium:  200,
-  ultra:  99999, // effectively unlimited
+  free:     99999, // 100% Free during 10-day launch
+  pro:      99999,
+  premium:  99999,
+  ultra:    99999,
 };
 
 export interface RateLimitResult {

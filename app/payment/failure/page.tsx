@@ -37,7 +37,7 @@ function FailureContent() {
         </Link>
         
         <Link 
-          href="mailto:support@jobtrue.ai"
+          href="mailto:support@vacancyservices.com"
           className="w-full py-4 bg-white border border-slate-200 text-slate-700 rounded-2xl font-black text-sm hover:bg-slate-50 transition-all flex items-center justify-center gap-2"
         >
           <Mail size={18} /> Contact Support

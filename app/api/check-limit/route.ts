@@ -3,12 +3,12 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
-// Daily limits per plan
+// Daily limits per plan (free upgraded to unlimited for 10-day promotional period)
 const DAILY_LIMITS: Record<string, number> = {
-  free:    5,
-  pro:     20,
-  premium: 50,
-  ultra:   999999, // unlimited
+  free:    999999, // 100% Free during 10-day launch
+  pro:     999999,
+  premium: 999999,
+  ultra:   999999,
 };
 
 export async function GET(req: Request) {

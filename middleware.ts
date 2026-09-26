@@ -7,6 +7,10 @@ export async function middleware(request: NextRequest) {
   const isAuthPage = path === "/login" || path === "/signup";
   const isPublicPage =
     path === "/" ||
+    path.startsWith("/jobs") ||
+    path === "/pricing" ||
+    path === "/terms" ||
+    path === "/privacy" ||
     isAuthPage ||
     path === "/verify-email" ||
     path.startsWith("/auth/callback") ||

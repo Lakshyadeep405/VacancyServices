@@ -248,7 +248,7 @@ async def test_skills_extractor():
 # ─────────────────────────────────────────────────────────────
 async def main():
     print("=" * 60)
-    print("  JOBTRUE CRAWLER — FULL TEST SUITE")
+    print("  VACANCYSERVICES CRAWLER — FULL TEST SUITE")
     print("=" * 60)
 
     # Sync tests

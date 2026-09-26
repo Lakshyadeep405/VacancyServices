@@ -5,8 +5,8 @@ import { Suspense } from "react";
 import { Check } from "@/components/Icons";
 
 export const metadata: Metadata = {
-  title: "Log In | Jobtrue.ai",
-  description: "Sign in to your Jobtrue account to manage your jobs or applications.",
+  title: "Log In | VacancyServices",
+  description: "Sign in to your VacancyServices account to manage your jobs or applications.",
 };
 
 export default function LoginPage() {
@@ -24,7 +24,7 @@ export default function LoginPage() {
             <Check size={20} strokeWidth={3} />
           </div>
           <span className="text-2xl font-black text-navy tracking-tighter">
-            jobtrue<span className="text-electric">.ai</span>
+            vacancy<span className="text-electric">services</span>
           </span>
         </div>
         
@@ -33,7 +33,7 @@ export default function LoginPage() {
         </Suspense>
         
         <div className="mt-8 text-center text-xs text-slate-400 font-medium">
-          &copy; {new Date().getFullYear()} Jobtrue.ai. All rights reserved.
+          &copy; {new Date().getFullYear()} VacancyServices. All rights reserved.
         </div>
       </div>
     </div>

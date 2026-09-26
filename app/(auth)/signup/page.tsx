@@ -4,8 +4,8 @@ import { Metadata } from "next";
 import { Check } from "@/components/Icons";
 
 export const metadata: Metadata = {
-  title: "Sign Up | Jobtrue.ai",
-  description: "Create your Jobtrue account to start your career journey or find top talent.",
+  title: "Sign Up | VacancyServices",
+  description: "Create your VacancyServices account to start your career journey or find top talent.",
 };
 
 export default function SignupPage() {
@@ -23,14 +23,14 @@ export default function SignupPage() {
             <Check size={20} strokeWidth={3} />
           </div>
           <span className="text-2xl font-black text-[#0F172A] tracking-tighter">
-            jobtrue<span className="text-[#185FA5]">.ai</span>
+            vacancy<span className="text-[#185FA5]">services</span>
           </span>
         </div>
         
         <SignupForm />
         
         <div className="mt-8 text-center text-xs text-slate-400">
-          &copy; {new Date().getFullYear()} Jobtrue.ai. All rights reserved.
+          &copy; {new Date().getFullYear()} VacancyServices. All rights reserved.
         </div>
       </div>
     </div>

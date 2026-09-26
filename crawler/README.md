@@ -1,4 +1,4 @@
-# JobTrue 5k+ Jobs/Day Automated Crawler Setup
+# VacancyServices 5k+ Jobs/Day Automated Crawler Setup
 
 This crawler suite automatically ingests, deduplicates, and extracts AI skills for **5,000+ jobs daily** across 9 major job sources:
 - **Greenhouse** (Top tech startups)
@@ -15,7 +15,7 @@ This crawler suite automatically ingests, deduplicates, and extracts AI skills f
 
 ## 1. Automated GitHub Actions Setup (100% Free - 5,000+ jobs/day)
 
-The GitHub Actions workflow [`.github/workflows/daily-crawler.yml`](file:///Users/lakshyadeep/Desktop/jobtrue-github/.github/workflows/daily-crawler.yml) is configured to run **every 2 hours (12 runs per day)**.
+The GitHub Actions workflow `.github/workflows/daily-crawler.yml` is configured to run **every 2 hours (12 runs per day)**.
 
 ### Secrets required in GitHub Repository (`Settings -> Secrets and variables -> Actions`):
 - `NEXT_PUBLIC_SUPABASE_URL`

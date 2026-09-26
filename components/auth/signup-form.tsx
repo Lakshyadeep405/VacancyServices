@@ -40,7 +40,7 @@ export default function SignupForm() {
     <div className="bg-white p-8 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100 max-w-md w-full">
       <div className="text-center mb-8">
         <h1 className="text-2xl font-bold text-navy">Create an account</h1>
-        <p className="text-slate-500 text-sm mt-2">Join jobtrue.ai with just one click</p>
+        <p className="text-slate-500 text-sm mt-2">Join vacancyservices.com with just one click</p>
       </div>
 
       {/* Tabs */}

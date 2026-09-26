@@ -28,7 +28,6 @@ export default function Sidebar() {
     { href: "/tracker", icon: <ListTodo size={20} />, label: "Tracker" },
     { href: "/saved-jobs", icon: <Bookmark size={20} />, label: "Saved" },
     { href: "/profile", icon: <FileText size={20} />, label: "Profile" },
-    { href: "/pricing", icon: <Zap size={20} />, label: "Pricing" },
   ];
 
   const recruiterItems = [

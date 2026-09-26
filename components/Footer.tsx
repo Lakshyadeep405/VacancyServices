@@ -19,7 +19,7 @@ export default function Footer() {
                 </svg>
               </div>
               <span className="text-xl font-bold text-navy tracking-tight">
-                jobtrue<span className="text-[#0066FF]">.ai</span>
+                vacancy<span className="text-[#0066FF]">services</span>
               </span>
             </div>
             <p className="text-slate-500 text-sm leading-relaxed max-w-xs">
@@ -73,7 +73,7 @@ export default function Footer() {
         {/* Bottom Bar */}
         <div className="pt-8 border-t border-slate-100 flex flex-col md:flex-row justify-between items-center gap-4">
           <p className="text-slate-400 text-xs font-semibold">
-            &copy; {currentYear} Jobtrue.ai. All rights reserved.
+            &copy; {currentYear} VacancyServices. All rights reserved.
           </p>
           <div className="flex space-x-6">
             <Link href="/privacy" className="text-xs font-semibold text-slate-400 hover:text-navy transition-colors">Privacy Policy</Link>

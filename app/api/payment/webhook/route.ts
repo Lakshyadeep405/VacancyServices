@@ -34,7 +34,7 @@ export async function POST(req: Request) {
     const merchantKey = process.env.PAYU_MERCHANT_KEY;
     const salt = process.env.PAYU_MERCHANT_SALT;
     // IMPORTANT: baseUrl must be determined before any redirect — PayU expects redirects, not JSON
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://jobtrue.ai";
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://vacancyservices.com";
 
     if (!merchantKey || !salt) {
       // Must redirect — PayU cannot process a JSON 500 response and will retry endlessly

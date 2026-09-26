@@ -60,8 +60,12 @@ export default async function Home() {
               actually fits you.
             </span>
           </h1>
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 text-xs font-bold mb-6 animate-pulse">
+            <span>🎉</span>
+            <span>Special Launch Offer: 100% Free For Next 10 Days!</span>
+          </div>
           <p className="text-lg md:text-xl text-slate-600 mb-10 max-w-2xl font-medium leading-relaxed">
-            Drop your resume. Get your AI match score. Track your favorite jobs.
+            Drop your resume. Get your AI match score. Track your favorite jobs with full descriptions and direct employer links.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
             {isLoggedIn ? (
@@ -73,10 +77,10 @@ export default async function Home() {
                   Find Jobs <span>→</span>
                 </Link>
                 <Link 
-                  href="/pricing" 
+                  href="/dashboard" 
                   className="px-8 py-4 bg-white text-slate-700 rounded-lg font-semibold text-lg border border-slate-200 hover:border-slate-300 hover:bg-slate-50 transition-all shadow-sm w-full sm:w-auto text-center"
                 >
-                  Plans & Pricing
+                  My Dashboard
                 </Link>
               </>
             ) : (
@@ -88,10 +92,11 @@ export default async function Home() {
                   Get Started Free <span>→</span>
                 </Link>
                 <Link 
-                  href="/pricing" 
-                  className="px-8 py-4 bg-white text-slate-700 rounded-lg font-semibold text-lg border border-slate-200 hover:border-slate-300 hover:bg-slate-50 transition-all shadow-sm w-full sm:w-auto text-center"
+                  href="/jobs" 
+                  className="px-8 py-4 bg-white text-emerald-700 rounded-lg font-semibold text-lg border border-emerald-200 hover:border-emerald-300 hover:bg-emerald-50 transition-all shadow-sm w-full sm:w-auto text-center flex items-center justify-center gap-2"
                 >
-                  View Plans
+                  <span>Browse 6,400+ Jobs</span>
+                  <span className="text-xs bg-emerald-500 text-white font-extrabold px-2 py-0.5 rounded-full uppercase">Free</span>
                 </Link>
               </>
             )}

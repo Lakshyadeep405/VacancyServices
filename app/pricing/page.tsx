@@ -95,7 +95,7 @@ const RECRUITER_PLANS = [
     price: "₹0",
     numericAmount: "0",
     period: "",
-    description: "Try Jobtrue for hiring",
+    description: "Try VacancyServices for hiring",
     features: [
       "1 free job post",
       "Up to 5 candidates can apply",

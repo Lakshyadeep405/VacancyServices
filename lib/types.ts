@@ -1,5 +1,5 @@
 /**
- * core database types and interfaces for Jobtrue.ai
+ * core database types and interfaces for VacancyServices
  */
 
 export type UserRole = 'candidate' | 'recruiter';

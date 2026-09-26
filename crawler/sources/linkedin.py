@@ -7,6 +7,7 @@ Saves directly to Supabase via pipeline.py.
 """
 
 import json
+import re
 import time
 import random
 import argparse
@@ -239,7 +240,8 @@ class LinkedInIndiaCrawler:
             href = link_el.get("href", "")
             job["url"] = href.split("?")[0]
             parts = job["url"].rstrip("/").split("/")
-            job["job_id"] = parts[-1] if parts[-1].isdigit() else None
+            id_match = re.search(r"(\d{7,})", job["url"])
+            job["job_id"] = id_match.group(1) if id_match else (parts[-1] if parts[-1].isdigit() else None)
         else:
             job["url"] = None
             job["job_id"] = None

@@ -1,6 +1,6 @@
 export const saveResumeToDB = (file: File): Promise<void> => {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open("JobTrueDB", 1);
+    const request = indexedDB.open("VacancyServicesDB", 1);
 
     request.onupgradeneeded = (event) => {
       const db = (event.target as IDBOpenDBRequest).result;
@@ -31,7 +31,7 @@ export const saveResumeToDB = (file: File): Promise<void> => {
 
 export const getResumeFromDB = (): Promise<File | null> => {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open("JobTrueDB", 1);
+    const request = indexedDB.open("VacancyServicesDB", 1);
 
     request.onupgradeneeded = (event) => {
       const db = (event.target as IDBOpenDBRequest).result;
