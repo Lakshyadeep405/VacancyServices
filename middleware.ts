@@ -3,6 +3,16 @@ import { NextResponse, type NextRequest } from "next/server";
 export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
 
+  // Handle Supabase email verification / OAuth code redirects landing on root or other pages
+  const code = request.nextUrl.searchParams.get("code");
+  if (code && !path.startsWith("/auth/callback")) {
+    const callbackUrl = new URL("/auth/callback", request.url);
+    request.nextUrl.searchParams.forEach((val, key) => {
+      callbackUrl.searchParams.set(key, val);
+    });
+    return NextResponse.redirect(callbackUrl);
+  }
+
   // 1. Route Definitions
   const isAuthPage = path === "/login" || path === "/signup";
   const isPublicPage =
