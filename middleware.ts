@@ -20,8 +20,11 @@ export async function middleware(request: NextRequest) {
     path.startsWith("/jobs") ||
     path === "/pricing" ||
     path === "/terms" ||
+    path === "/terms-and-conditions" ||
     path === "/privacy" ||
     path === "/refund-policy" ||
+    path === "/cancellation-policy" ||
+    path === "/cancellation-and-refund-policy" ||
     isAuthPage ||
     path === "/verify-email" ||
     path.startsWith("/auth/callback") ||

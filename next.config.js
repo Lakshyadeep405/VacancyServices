@@ -15,6 +15,26 @@ const nextConfig = {
     },
   }),
 
+  async redirects() {
+    return [
+      {
+        source: "/terms-and-conditions",
+        destination: "/terms",
+        permanent: true,
+      },
+      {
+        source: "/cancellation-policy",
+        destination: "/refund-policy",
+        permanent: true,
+      },
+      {
+        source: "/cancellation-and-refund-policy",
+        destination: "/refund-policy",
+        permanent: true,
+      },
+    ];
+  },
+
   /**
    * Security headers applied to every response.
    * https://nextjs.org/docs/advanced-features/security-headers
