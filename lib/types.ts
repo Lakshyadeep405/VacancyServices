@@ -5,6 +5,7 @@
 export type UserRole = 'candidate' | 'recruiter';
 export type ApplicationStatus = 'applied' | 'shortlisted' | 'rejected' | 'hired';
 export type JobSourceType = 'crawled' | 'manual' | 'recruiter' | 'live_search';
+export type JobType = 'job' | 'internship';
 
 /**
  * Application pipeline stage for kanban tracker
@@ -129,6 +130,7 @@ export interface LiveJob {
   description: string;
   apply_url: string;
   posted_at?: string;
+  job_type?: JobType | string | null;
   employment_type?: string;
   work_mode?: string; // 'remote' | 'hybrid' | 'onsite'
   source: 'linkedin' | 'indeed' | 'naukri' | 'other';
@@ -205,7 +207,8 @@ export interface Job {
   is_active: boolean;
   crawled_at: string;
   created_at: string;
-  // Recruiter fields
+  // Recruiter & Listing fields
+  job_type?: JobType | string | null;
   is_manual_post?: boolean;
   employment_type?: string | null;
   work_mode?: string | null;

@@ -140,32 +140,53 @@ def smart_select(results: dict) -> list:
 
 import argparse
 
-async def crawl_all(target_source: str = None, target_location: str = None):
+async def crawl_all(target_source: str = None, target_location: str = None, target_type: str = "all"):
     print("="*50)
-    print(f"VacancyServices Crawler — Mode {'(Source: ' + target_source + ')' if target_source else 'All Sources'} {'(Location: ' + target_location + ')' if target_location else '(All India)'}")
+    print(f"VacancyServices Crawler — Mode: {target_type.upper()} {'(Source: ' + target_source + ')' if target_source else 'All Sources'} {'(Location: ' + target_location + ')' if target_location else '(All India)'}")
     print("="*50)
 
-    # Define sources and their fetch functions
+    # Define sources based on whether target_type is jobs, internships, or all
     if target_location:
         loc_lower = target_location.lower()
         sources = [
-            ("Naukri",     lambda: fetch_naukri_jobs(limit=100, locations=[loc_lower])),
-            ("LinkedIn",   lambda: asyncio.to_thread(fetch_linkedin_jobs, 100, True, "all", False, [{"name": target_location.title()}])),
-            ("Internshala",lambda: fetch_internshala_jobs(limit=100, location=target_location)),
-            ("JSearch",    lambda: asyncio.to_thread(fetch_all_jsearch) if not target_location else asyncio.to_thread(fetch_jsearch, f"jobs in {target_location} India", 3)),
+            ("Naukri",     lambda: fetch_naukri_jobs(limit=100, locations=[loc_lower], job_type=target_type)),
+            ("LinkedIn",   lambda: asyncio.to_thread(fetch_linkedin_jobs, 100, True, "all", False, [{"name": target_location.title()}], target_type)),
+            ("Internshala",lambda: fetch_internshala_jobs(limit=100, location=target_location, job_type=target_type)),
+            ("JSearch",    lambda: asyncio.to_thread(fetch_all_jsearch, target_type) if not target_location else asyncio.to_thread(fetch_jsearch, f"{'internships' if target_type == 'internships' else 'jobs'} in {target_location} India", 3, target_type)),
         ]
     else:
-        sources = [
-            ("Greenhouse", lambda: asyncio.gather(*[asyncio.to_thread(fetch_greenhouse, slug) for slug in INDIAN_STARTUPS_GREENHOUSE])),
-            ("Ashby",      lambda: asyncio.gather(*[asyncio.to_thread(fetch_ashby, slug) for slug in INDIAN_STARTUPS_ASHBY])),
-            ("Lever",      lambda: asyncio.gather(*[asyncio.to_thread(fetch_lever, slug) for slug in INDIAN_STARTUPS_LEVER])),
-            ("LinkedIn",   lambda: asyncio.to_thread(fetch_linkedin_jobs, 20, True, "1")),
-            ("Cutshort",   lambda: asyncio.to_thread(fetch_cutshort, 100)),
-            ("Unstop",     lambda: asyncio.to_thread(fetch_unstop, 10)),
-            ("JSearch",    lambda: asyncio.to_thread(fetch_all_jsearch)),
-            ("Internshala",lambda: fetch_internshala_jobs(limit=80)),
-            ("Naukri",     lambda: fetch_naukri_jobs(limit=80)),
-        ]
+        if target_type == "internships":
+            sources = [
+                ("Internshala",lambda: fetch_internshala_jobs(limit=250, job_type="internships")),
+                ("Unstop",     lambda: asyncio.to_thread(fetch_unstop, 10, "internships")),
+                ("LinkedIn",   lambda: asyncio.to_thread(fetch_linkedin_jobs, 30, True, "1", False, None, "internships")),
+                ("Naukri",     lambda: fetch_naukri_jobs(limit=150, job_type="internships")),
+                ("JSearch",    lambda: asyncio.to_thread(fetch_all_jsearch, "internships")),
+            ]
+        elif target_type == "jobs":
+            sources = [
+                ("Greenhouse", lambda: asyncio.gather(*[asyncio.to_thread(fetch_greenhouse, slug) for slug in INDIAN_STARTUPS_GREENHOUSE])),
+                ("Ashby",      lambda: asyncio.gather(*[asyncio.to_thread(fetch_ashby, slug) for slug in INDIAN_STARTUPS_ASHBY])),
+                ("Lever",      lambda: asyncio.gather(*[asyncio.to_thread(fetch_lever, slug) for slug in INDIAN_STARTUPS_LEVER])),
+                ("LinkedIn",   lambda: asyncio.to_thread(fetch_linkedin_jobs, 20, True, "1", False, None, "jobs")),
+                ("Cutshort",   lambda: asyncio.to_thread(fetch_cutshort, 100)),
+                ("Unstop",     lambda: asyncio.to_thread(fetch_unstop, 10, "jobs")),
+                ("Internshala",lambda: fetch_internshala_jobs(limit=100, job_type="jobs")),
+                ("Naukri",     lambda: fetch_naukri_jobs(limit=100, job_type="jobs")),
+                ("JSearch",    lambda: asyncio.to_thread(fetch_all_jsearch, "jobs")),
+            ]
+        else: # "all"
+            sources = [
+                ("Greenhouse", lambda: asyncio.gather(*[asyncio.to_thread(fetch_greenhouse, slug) for slug in INDIAN_STARTUPS_GREENHOUSE])),
+                ("Ashby",      lambda: asyncio.gather(*[asyncio.to_thread(fetch_ashby, slug) for slug in INDIAN_STARTUPS_ASHBY])),
+                ("Lever",      lambda: asyncio.gather(*[asyncio.to_thread(fetch_lever, slug) for slug in INDIAN_STARTUPS_LEVER])),
+                ("LinkedIn",   lambda: asyncio.to_thread(fetch_linkedin_jobs, 20, True, "1")),
+                ("Cutshort",   lambda: asyncio.to_thread(fetch_cutshort, 100)),
+                ("Unstop",     lambda: asyncio.to_thread(fetch_unstop, 10, "all")),
+                ("JSearch",    lambda: asyncio.to_thread(fetch_all_jsearch, "all")),
+                ("Internshala",lambda: fetch_internshala_jobs(limit=150, job_type="all")),
+                ("Naukri",     lambda: fetch_naukri_jobs(limit=120, job_type="all")),
+            ]
 
     # Handle cloud cleanup job (Enricher)
     async def run_enricher():
@@ -194,7 +215,7 @@ async def crawl_all(target_source: str = None, target_location: str = None):
     total_saved = 0
 
     for name, fetch_fn in sources:
-        print(f"\n[{name}] Starting crawl...")
+        print(f"\n[{name}] Starting crawl ({target_type})...")
         try:
             # 1. Fetch
             jobs = await fetch_fn()
@@ -204,20 +225,20 @@ async def crawl_all(target_source: str = None, target_location: str = None):
                 jobs = [j for sublist in jobs for j in sublist]
 
             if not jobs:
-                print(f"  No jobs found for {name}")
+                print(f"  No listings found for {name}")
                 continue
 
-            print(f"  Fetched {len(jobs)} unique jobs from {name}")
+            print(f"  Fetched {len(jobs)} unique listings from {name}")
 
             # 2. Save immediately
-            print(f"  Saving {name} jobs to DB...")
+            print(f"  Saving {name} listings to DB...")
             saved_ids = upsert_jobs(jobs)
             total_saved += len(saved_ids)
-            print(f"  ✅ Saved {len(saved_ids)} new jobs from {name}")
+            print(f"  ✅ Saved {len(saved_ids)} new listings from {name}")
 
             # 3. Extract skills for all new jobs in chunks
             if saved_ids:
-                print(f"  Extracting skills for all {len(saved_ids)} new jobs...")
+                print(f"  Extracting skills for all {len(saved_ids)} new listings...")
                 from supabase import create_client
                 supabase = create_client(
                     os.environ["SUPABASE_URL"],
@@ -239,7 +260,7 @@ async def crawl_all(target_source: str = None, target_location: str = None):
                         total_extracted += len(new_jobs_result.data)
                 
                 if total_extracted > 0:
-                    print(f"    Skills extracted for {total_extracted} jobs")
+                    print(f"    Skills extracted for {total_extracted} listings")
 
         except Exception as e:
             print(f"  ❌ Error in {name}: {e}")
@@ -247,9 +268,9 @@ async def crawl_all(target_source: str = None, target_location: str = None):
             traceback.print_exc()
 
     print("\n" + "="*50)
-    print(f"CRAWL SUMMARY {'(Location: ' + target_location + ')' if target_location else ''}")
+    print(f"CRAWL SUMMARY — {target_type.upper()} {'(Location: ' + target_location + ')' if target_location else ''}")
     print("="*50)
-    print(f"  Total unique jobs saved: {total_saved}")
+    print(f"  Total unique listings saved: {total_saved}")
     
     # Run enricher at the end of a full crawl
     if not target_source and not target_location:
@@ -257,10 +278,20 @@ async def crawl_all(target_source: str = None, target_location: str = None):
 
     print("="*50)
 
+def crawl_jobs(location: str = None, source: str = None):
+    """Convenience runner for jobs only."""
+    asyncio.run(crawl_all(target_source=source, target_location=location, target_type="jobs"))
+
+def crawl_internships(location: str = None, source: str = None):
+    """Convenience runner for internships only."""
+    asyncio.run(crawl_all(target_source=source, target_location=location, target_type="internships"))
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="VacancyServices Crawler")
-    parser.add_argument("--source", type=str, help="Specific source to crawl (e.g. LinkedIn, Naukri)")
-    parser.add_argument("--location", type=str, help="Specific location to crawl (e.g. Bhopal, Pune, Bangalore)")
+    parser.add_argument("--type", "-t", choices=["jobs", "internships", "all"], default="all",
+                        help="Opportunity type: 'jobs' for full-time jobs, 'internships' for internships, or 'all'")
+    parser.add_argument("--source", "-s", type=str, help="Specific source to crawl (e.g. Internshala, Unstop, LinkedIn, Naukri)")
+    parser.add_argument("--location", "-l", type=str, help="Specific location to crawl (e.g. Bhopal, Pune, Bangalore)")
     args = parser.parse_args()
 
-    asyncio.run(crawl_all(args.source, args.location))
+    asyncio.run(crawl_all(target_source=args.source, target_location=args.location, target_type=args.type))

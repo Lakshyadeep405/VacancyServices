@@ -102,11 +102,20 @@ export async function POST(req: Request) {
     const jobData = await req.json();
 
     // Sanitize input - FIXED: Only allow whitelisted fields
-    const allowedFields = ['title', 'description', 'skills_required', 'experience_required', 'employment_type', 'work_mode', 'city', 'salary_min', 'salary_max', 'application_deadline'];
+    const allowedFields = ['title', 'description', 'skills_required', 'experience_required', 'employment_type', 'job_type', 'work_mode', 'city', 'salary_min', 'salary_max', 'application_deadline'];
     const sanitizedJobData: any = {};
     for (const key of allowedFields) {
       if (jobData[key] !== undefined) {
         sanitizedJobData[key] = jobData[key];
+      }
+    }
+
+    // Auto-detect or default job_type
+    if (!sanitizedJobData.job_type) {
+      if (sanitizedJobData.employment_type === 'Internship' || sanitizedJobData.title?.toLowerCase().includes('intern')) {
+        sanitizedJobData.job_type = 'internship';
+      } else {
+        sanitizedJobData.job_type = 'job';
       }
     }
 

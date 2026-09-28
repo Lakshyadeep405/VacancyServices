@@ -29,7 +29,7 @@ INDIAN_STATES = [
     "jammu-and-kashmir", "delhi", "chandigarh",
 ]
 
-def parse_naukri_page(html: str, seen_urls: set) -> list[dict]:
+def parse_naukri_page(html: str, seen_urls: set, is_internship: bool = False) -> list[dict]:
     soup = BeautifulSoup(html, "html.parser")
     jobs = []
     cards = soup.find_all("div", class_="srp-jobtuple-wrapper")
@@ -61,11 +61,15 @@ def parse_naukri_page(html: str, seen_urls: set) -> list[dict]:
             if not apply_url or apply_url in seen_urls:
                 continue
             seen_urls.add(apply_url)
+            
+            title_text = title_el.get_text(strip=True)
+            detected_intern = is_internship or "intern" in title_text.lower() or "trainee" in title_text.lower()
+
             jobs.append({
-                "title": title_el.get_text(strip=True),
+                "title": title_text,
                 "company": company_el.get_text(strip=True) if company_el else "Unknown",
                 "city": location_el.get_text(strip=True) if location_el else "India",
-                "experience_required": exp_el.get_text(strip=True) if exp_el else None,
+                "experience_required": exp_el.get_text(strip=True) if exp_el else ("0 Yrs" if detected_intern else None),
                 "salary_range": salary_el.get_text(strip=True) if salary_el else None,
                 "description": clean_desc,
                 "skills_required": extracted_skills if extracted_skills else None,
@@ -73,20 +77,22 @@ def parse_naukri_page(html: str, seen_urls: set) -> list[dict]:
                 "source_url": apply_url,
                 "source": "naukri",
                 "source_type": "crawled",
+                "job_type": "internship" if detected_intern else "job",
+                "employment_type": "Internship" if detected_intern else "Full-time",
                 "is_active": True
             })
         except:
             continue
     return jobs
 
-async def fetch_naukri_jobs(limit: int = 500, locations: list[str] = None) -> list[dict]:
+async def fetch_naukri_jobs(limit: int = 500, locations: list[str] = None, job_type: str = "all") -> list[dict]:
     seen_urls = set()
     all_jobs = []
     combined_locations = locations if locations else INDIAN_CITIES + INDIAN_STATES
     if not locations:
         random.shuffle(combined_locations)
 
-    print(f"  Fetching diverse jobs for {locations or 'India'} up to {limit} limit...")
+    print(f"  Fetching diverse Naukri listings ({job_type}) for {locations or 'India'} up to {limit} limit...")
 
     try:
         async with async_playwright() as p:
@@ -100,16 +106,21 @@ async def fetch_naukri_jobs(limit: int = 500, locations: list[str] = None) -> li
                 if len(all_jobs) >= limit:
                     break
                 try:
-                    url = f"https://www.naukri.com/jobs-in-{location}"
+                    is_intern = job_type == "internships"
+                    if is_intern:
+                        url = f"https://www.naukri.com/internship-jobs-in-{location}"
+                    else:
+                        url = f"https://www.naukri.com/jobs-in-{location}"
+
                     res = await page.goto(url, wait_until="domcontentloaded", timeout=20000)
                     if not res or res.status != 200:
                         continue
                     await page.wait_for_timeout(1500)
                     html = await page.content()
-                    jobs = parse_naukri_page(html, seen_urls)
+                    jobs = parse_naukri_page(html, seen_urls, is_internship=is_intern)
                     all_jobs.extend(jobs)
                     if jobs:
-                        print(f"  Location {location}: {len(jobs)} jobs | Total: {len(all_jobs)}/{limit}")
+                        print(f"  Location {location} ({'internships' if is_intern else 'jobs'}): {len(jobs)} jobs | Total: {len(all_jobs)}/{limit}")
                 except Exception as e:
                     print(f"  {location} error: {e}")
                     continue

@@ -6,7 +6,7 @@ from playwright.async_api import async_playwright
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 from detail_fetcher import enrich_jobs_with_details
 
-INTERNSHALA_URLS = [
+INTERNSHALA_INTERNSHIP_URLS = [
     # Tech Internships
     "https://internshala.com/internships/software-development-internship",
     "https://internshala.com/internships/web-development-internship",
@@ -53,6 +53,9 @@ INTERNSHALA_URLS = [
     "https://internshala.com/internships/legal-internship",
     "https://internshala.com/internships/research-internship",
     "https://internshala.com/internships/teaching-internship",
+]
+
+INTERNSHALA_JOB_URLS = [
     # Full time jobs
     "https://internshala.com/jobs/computer-science-jobs",
     "https://internshala.com/jobs/marketing-jobs",
@@ -74,6 +77,8 @@ INTERNSHALA_URLS = [
     "https://internshala.com/jobs/media-jobs",
     "https://internshala.com/jobs/research-jobs",
 ]
+
+INTERNSHALA_URLS = INTERNSHALA_INTERNSHIP_URLS + INTERNSHALA_JOB_URLS
 
 async def scrape_internshala_page(page, url: str, seen_urls: set) -> list[dict]:
     jobs = []
@@ -132,6 +137,7 @@ async def scrape_internshala_page(page, url: str, seen_urls: set) -> list[dict]:
             if apply_url in seen_urls:
                 continue
             seen_urls.add(apply_url)
+            is_intern = "/internship" in url.lower() or "/internship" in href.lower() or "intern" in (item['title'] or "").lower()
             jobs.append({
                 "title": item['title'],
                 "company": item['company'] or 'Unknown',
@@ -140,24 +146,36 @@ async def scrape_internshala_page(page, url: str, seen_urls: set) -> list[dict]:
                 "apply_url": apply_url,
                 "source": "internshala",
                 "source_type": "crawled",
+                "job_type": "internship" if is_intern else "job",
+                "employment_type": "Internship" if is_intern else "Full-time",
                 "is_active": True
             })
     except Exception as e:
         print(f"  Failed {url.split('/')[-1]}: {e}")
     return jobs
 
-async def fetch_internshala_jobs(limit: int = 800, location: str = None) -> list[dict]:
+async def fetch_internshala_jobs(limit: int = 800, location: str = None, job_type: str = "all") -> list[dict]:
     all_jobs = []
     seen_urls = set()
 
     if location:
         loc_slug = location.lower().replace(" ", "-")
-        target_urls = [
-            f"https://internshala.com/internships/internship-in-{loc_slug}",
-            f"https://internshala.com/jobs/jobs-in-{loc_slug}",
-        ]
+        if job_type == "internships":
+            target_urls = [f"https://internshala.com/internships/internship-in-{loc_slug}"]
+        elif job_type == "jobs":
+            target_urls = [f"https://internshala.com/jobs/jobs-in-{loc_slug}"]
+        else:
+            target_urls = [
+                f"https://internshala.com/internships/internship-in-{loc_slug}",
+                f"https://internshala.com/jobs/jobs-in-{loc_slug}",
+            ]
     else:
-        target_urls = list(INTERNSHALA_URLS)
+        if job_type == "internships":
+            target_urls = list(INTERNSHALA_INTERNSHIP_URLS)
+        elif job_type == "jobs":
+            target_urls = list(INTERNSHALA_JOB_URLS)
+        else:
+            target_urls = list(INTERNSHALA_URLS)
         random.shuffle(target_urls)
 
     async with async_playwright() as p:
@@ -179,7 +197,7 @@ async def fetch_internshala_jobs(limit: int = 800, location: str = None) -> list
 
         await browser.close()
 
-    print(f"  Internshala listings: {len(all_jobs)} unique jobs")
+    print(f"  Internshala listings ({job_type}): {len(all_jobs)} unique listings")
     
     # Trim slight overflow
     if len(all_jobs) > limit:

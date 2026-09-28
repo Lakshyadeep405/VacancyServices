@@ -104,9 +104,12 @@ export default async function JobsIndexPage({ searchParams }: PageProps) {
     // 1. Fetch ALL active jobs with minimal columns to compute scores
     let allJobsQuery = supabase
       .from("jobs")
-      .select("id, title, skills_required, experience_required, company, city, category, created_at")
+      .select("id, title, skills_required, experience_required, company, city, category, created_at, job_type, employment_type")
       .eq("is_active", true)
-      .or("expires_at.is.null,expires_at.gt.now()");
+      .or("expires_at.is.null,expires_at.gt.now()")
+      .neq("job_type", "internship")
+      .not("title", "ilike", "%intern%")
+      .not("title", "ilike", "%internship%");
 
     if (appliedJobIds.length > 0) {
       allJobsQuery = allJobsQuery.not("id", "in", `(${appliedJobIds.join(",")})`);
@@ -151,7 +154,10 @@ export default async function JobsIndexPage({ searchParams }: PageProps) {
       .from("jobs")
       .select("*", { count: "exact" })
       .eq("is_active", true)
-      .or("expires_at.is.null,expires_at.gt.now()");
+      .or("expires_at.is.null,expires_at.gt.now()")
+      .neq("job_type", "internship")
+      .not("title", "ilike", "%intern%")
+      .not("title", "ilike", "%internship%");
 
     if (appliedJobIds.length > 0) {
       supabaseQuery = supabaseQuery.not("id", "in", `(${appliedJobIds.join(",")})`);
@@ -220,6 +226,7 @@ export default async function JobsIndexPage({ searchParams }: PageProps) {
       currentPage={page}
       savedJobIds={savedJobIds}
       appliedJobIds={appliedJobIds}
+      pageType="jobs"
     />
   );
 }

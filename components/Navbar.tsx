@@ -91,8 +91,11 @@ export default function Navbar() {
       return (
         <>
           <div className="hidden lg:flex items-center space-x-6 mr-6">
-            <Link href="/jobs" className="text-sm font-bold text-slate-600 hover:text-slate-900">
-              Find Jobs
+            <Link href="/jobs" className={`text-sm font-bold ${isActive('/jobs') && !isActive('/internships') ? 'text-electric' : 'text-slate-600 hover:text-slate-900'}`}>
+              Jobs
+            </Link>
+            <Link href="/internships" className={`text-sm font-bold ${isActive('/internships') ? 'text-purple-600' : 'text-slate-600 hover:text-purple-600'}`}>
+              Internships
             </Link>
             <Link href="/pricing" className="text-sm font-bold text-slate-600 hover:text-slate-900">
               Pricing
@@ -123,8 +126,9 @@ export default function Navbar() {
     return (
       <div className="flex items-center w-full justify-between lg:justify-end">
         {/* Desktop Links */}
-        <div className="hidden lg:flex items-center space-x-8 mr-10">
-          <Link href="/jobs" className={`text-sm font-bold ${isActive('/jobs') ? 'text-electric' : 'text-slate-600 hover:text-navy'} tracking-tight`}>Find Jobs</Link>
+        <div className="hidden lg:flex items-center space-x-6 mr-8">
+          <Link href="/jobs" className={`text-sm font-bold ${isActive('/jobs') && !isActive('/internships') ? 'text-electric' : 'text-slate-600 hover:text-navy'} tracking-tight`}>Jobs</Link>
+          <Link href="/internships" className={`text-sm font-bold ${isActive('/internships') ? 'text-purple-600' : 'text-slate-600 hover:text-purple-600'} tracking-tight`}>Internships</Link>
           <Link href="/tracker" className={`text-sm font-bold ${isActive('/tracker') ? 'text-electric' : 'text-slate-600 hover:text-navy'} tracking-tight`}>Tracker</Link>
           <Link href="/dashboard" className={`text-sm font-bold ${isActive('/dashboard') ? 'text-electric' : 'text-slate-600 hover:text-navy'} tracking-tight`}>Dashboard</Link>
           <Link href="/saved-jobs" className={`text-sm font-bold ${isActive('/saved-jobs') ? 'text-electric' : 'text-slate-600 hover:text-navy'} tracking-tight`}>Saved</Link>
@@ -155,7 +159,8 @@ export default function Navbar() {
     if (!session) {
       return (
         <div className="flex flex-col space-y-4 px-4 pt-4 pb-6">
-          <Link href="/jobs" onClick={() => setIsOpen(false)} className="text-sm font-semibold text-slate-700">Find Jobs</Link>
+          <Link href="/jobs" onClick={() => setIsOpen(false)} className="text-sm font-semibold text-slate-700">Jobs</Link>
+          <Link href="/internships" onClick={() => setIsOpen(false)} className="text-sm font-semibold text-purple-700">Internships</Link>
           <Link href="/pricing" onClick={() => setIsOpen(false)} className="text-sm font-semibold text-slate-700">Pricing</Link>
           <Link href="/jobs" onClick={() => setIsOpen(false)} className="text-sm font-bold text-emerald-600">Browse Jobs (Free Pass Active)</Link>
           <hr className="border-slate-100" />
@@ -168,7 +173,11 @@ export default function Navbar() {
     return (
       <div className="flex flex-col space-y-3 px-5 pt-4 pb-6">
         <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-          <Link href="/jobs" onClick={() => setIsOpen(false)} className="text-sm font-bold text-slate-900">Find Jobs</Link>
+          <div className="flex items-center gap-3">
+            <Link href="/jobs" onClick={() => setIsOpen(false)} className="text-sm font-bold text-slate-900">Jobs</Link>
+            <span className="text-slate-300">|</span>
+            <Link href="/internships" onClick={() => setIsOpen(false)} className="text-sm font-bold text-purple-700">Internships</Link>
+          </div>
           <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">10-Day Free Pass</span>
         </div>
         <Link href="/dashboard" onClick={() => setIsOpen(false)} className="text-sm font-semibold text-slate-700 hover:text-electric py-1">Dashboard</Link>

@@ -132,6 +132,23 @@ def upsert_jobs(jobs: list[dict]) -> list[str]:
             if not job.get("city"):
                 job["city"] = job["location"]
             del job["location"]
+
+        # Ensure job_type is cleanly separated ('job' vs 'internship')
+        if not job.get("job_type"):
+            title_lower = (job.get("title") or "").lower()
+            emp_lower = (job.get("employment_type") or "").lower()
+            url_lower = (job.get("apply_url") or "").lower()
+            if (
+                "intern" in title_lower 
+                or "intern" in emp_lower 
+                or "trainee" in title_lower
+                or "/internship" in url_lower
+            ):
+                job["job_type"] = "internship"
+                if not job.get("employment_type"):
+                    job["employment_type"] = "Internship"
+            else:
+                job["job_type"] = "job"
         
         clean = {k: v for k, v in job.items() if v is not None}
         if clean.get("apply_url"):

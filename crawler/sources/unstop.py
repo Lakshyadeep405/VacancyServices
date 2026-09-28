@@ -1,14 +1,23 @@
 import requests
 
-def fetch_unstop(pages: int = 10) -> list[dict]:
+def fetch_unstop(pages: int = 10, job_type: str = "all") -> list[dict]:
     all_jobs = []
     seen_ids = set()
     headers = {
         "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"
     }
     
-    # Fetch both jobs and internships
-    for opportunity_type in ["jobs", "internships"]:
+    # Determine opportunity types to fetch
+    if job_type == "internships":
+        opp_types = ["internships"]
+    elif job_type == "jobs":
+        opp_types = ["jobs"]
+    else:
+        opp_types = ["jobs", "internships"]
+
+    # Fetch requested types
+    for opportunity_type in opp_types:
+        is_intern = opportunity_type == "internships"
         for page in range(1, pages + 1):
             url = "https://unstop.com/api/public/opportunity/search"
             params = {
@@ -39,6 +48,8 @@ def fetch_unstop(pages: int = 10) -> list[dict]:
                         "source_url": f"https://unstop.com/{opportunity_type}/{job_id}",
                         "source": "unstop",
                         "source_type": "crawled",
+                        "job_type": "internship" if is_intern else "job",
+                        "employment_type": "Internship" if is_intern else "Full-time",
                         "is_active": True
                     })
             except Exception as e:

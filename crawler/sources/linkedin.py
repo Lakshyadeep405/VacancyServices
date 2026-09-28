@@ -316,8 +316,16 @@ class LinkedInIndiaCrawler:
     def _to_db_format(job: dict) -> dict:
         """Map LinkedIn scraped fields → Supabase jobs table schema."""
         source_url = job.get("url") or ""
+        emp_type = job.get("employment_type") or ""
+        title = job.get("title") or ""
+        is_intern = (
+            job.get("job_type") == "internship"
+            or "intern" in emp_type.lower()
+            or "intern" in title.lower()
+            or "trainee" in title.lower()
+        )
         return {
-            "title": job.get("title"),
+            "title": title,
             "company": job.get("company"),
             "city": job.get("location") or job.get("crawl_source_location"),
             "description": job.get("description", ""),
@@ -325,10 +333,11 @@ class LinkedInIndiaCrawler:
             "source_url": source_url,
             "source": "linkedin",
             "source_type": "crawled",
+            "job_type": "internship" if is_intern else "job",
+            "employment_type": "Internship" if is_intern else (emp_type or "Full-time"),
             "is_active": True,
             "salary_range": job.get("salary"),
             "experience_required": job.get("seniority_level"),
-            "employment_type": job.get("employment_type"),
         }
 
     def _save_batch_to_db(self, jobs: list[dict]) -> int:
@@ -343,7 +352,7 @@ class LinkedInIndiaCrawler:
             score_new_jobs(saved_ids)
         return count
 
-    def _crawl_location(self, location, geo_id=None, max_jobs=None, fetch_details=False):
+    def _crawl_location(self, location, geo_id=None, max_jobs=None, fetch_details=False, job_type="all"):
         """Crawl all jobs for a single location."""
         jobs = []
         start = 0
@@ -354,6 +363,12 @@ class LinkedInIndiaCrawler:
             "sortBy": "DD",  # most recent first
             "location": search_location
         }
+        if job_type == "internships":
+            params["f_JT"] = "I"
+            params["keywords"] = "internship"
+        elif job_type == "jobs":
+            params["f_JT"] = "F"
+
         if geo_id:
             params["geoId"] = geo_id
 
@@ -430,6 +445,7 @@ class LinkedInIndiaCrawler:
         max_jobs_per_location=None,
         fetch_details=False,
         locations=None,
+        job_type="all",
     ):
         """
         Crawl ALL jobs across ALL Indian locations.
@@ -438,13 +454,14 @@ class LinkedInIndiaCrawler:
             max_jobs_per_location: Cap per city (None = unlimited, ~1000 max from LinkedIn)
             fetch_details: Also fetch full descriptions (slower)
             locations: Custom location list (default: all Indian cities)
+            job_type: "jobs", "internships", or "all"
         """
         self.stats["start_time"] = datetime.now().isoformat()
         all_jobs = []
         locs = locations or self.LOCATIONS
 
         print("=" * 70)
-        print(f"  LINKEDIN INDIA CRAWLER — {len(locs)} locations")
+        print(f"  LINKEDIN INDIA CRAWLER ({job_type}) — {len(locs)} locations")
         print(f"  Max per location: {max_jobs_per_location or '~1000 (LinkedIn cap)'}")
         print(f"  Fetch details: {fetch_details}")
         print("=" * 70)
@@ -460,6 +477,7 @@ class LinkedInIndiaCrawler:
                 geo_id=geo_id,
                 max_jobs=max_jobs_per_location,
                 fetch_details=fetch_details,
+                job_type=job_type,
             )
 
             all_jobs.extend(jobs)
@@ -505,7 +523,7 @@ class LinkedInIndiaCrawler:
         print(f"\n📁 JSON backup: {len(jobs)} jobs → {filepath}")
 
 
-def fetch_linkedin_jobs(max_per_city=None, details=True, tier="all", test=False, custom_locations=None) -> list[dict]:
+def fetch_linkedin_jobs(max_per_city=None, details=True, tier="all", test=False, custom_locations=None, job_type="all") -> list[dict]:
     """
     Entry point for main.py pipeline integration.
     Returns list of DB-formatted jobs.
@@ -532,6 +550,7 @@ def fetch_linkedin_jobs(max_per_city=None, details=True, tier="all", test=False,
         max_jobs_per_location=max_per_city,
         fetch_details=details,
         locations=locs,
+        job_type=job_type,
     )
 
     # Return DB-formatted jobs for pipeline to upsert

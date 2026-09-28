@@ -58,6 +58,12 @@ export async function POST(req: Request) {
       return Response.json({ error: "Forbidden" }, { status: 403 });
     }
 
+    const isIntern = 
+      job.job_type === "internship" ||
+      job.employment_type?.toLowerCase().includes("intern") ||
+      job.title?.toLowerCase().includes("intern") ||
+      job.title?.toLowerCase().includes("trainee");
+
     // Upsert into jobs table (match by source_url / apply_url)
     const { data: upsertedJob, error: jobError } = await supabase
       .from("jobs")
@@ -73,7 +79,8 @@ export async function POST(req: Request) {
           is_active: true,
           crawled_at: new Date().toISOString(),
           created_at: new Date().toISOString(),
-          employment_type: job.employment_type || null,
+          job_type: isIntern ? "internship" : (job.job_type || "job"),
+          employment_type: isIntern ? "Internship" : (job.employment_type || null),
           work_mode: job.work_mode || null,
         },
         { onConflict: "source_url", ignoreDuplicates: false }

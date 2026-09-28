@@ -85,6 +85,11 @@ export default function JobCard({ job, matchScore, showScore = true, isInitially
 
   const companyInitial = (job.company || "J").charAt(0).toUpperCase();
 
+  const isInternship = 
+    job.job_type === "internship" || 
+    job.employment_type?.toLowerCase().includes("intern") || 
+    job.title?.toLowerCase().includes("intern");
+
   return (
     <div 
       className="bg-white rounded-3xl border border-slate-200/90 shadow-[0_4px_20px_rgba(0,0,0,0.03)] hover:shadow-[0_12px_36px_rgba(0,0,0,0.08)] hover:border-slate-300 transition-all duration-300 flex flex-col lg:flex-row overflow-hidden group"
@@ -102,6 +107,11 @@ export default function JobCard({ job, matchScore, showScore = true, isInitially
                 <Clock size={12} className="text-slate-400 shrink-0" />
                 {timeAgoValue}
               </span>
+              {isInternship ? (
+                <span className="text-purple-700 font-black text-[10px] sm:text-[11px] bg-purple-50 px-2.5 sm:px-3 py-1 rounded-full flex items-center gap-1 border border-purple-200">
+                  🎓 Internship
+                </span>
+              ) : null}
               <JobTrustBadge job={job} />
             </div>
             
@@ -165,14 +175,16 @@ export default function JobCard({ job, matchScore, showScore = true, isInitially
               </div>
             )}
             
-            <div className="flex items-center gap-1.5 sm:gap-2 bg-slate-50 border border-slate-100 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl min-w-0">
-              <Briefcase size={13} className="text-slate-400 shrink-0" />
-              <span className="truncate">Full-time</span>
+            <div className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl min-w-0 ${
+              isInternship ? "bg-purple-50/70 border border-purple-100 text-purple-800" : "bg-slate-50 border border-slate-100"
+            }`}>
+              <Briefcase size={13} className={isInternship ? "text-purple-500 shrink-0" : "text-slate-400 shrink-0"} />
+              <span className="truncate">{job.employment_type || (isInternship ? "Internship" : "Full-time")}</span>
             </div>
 
             <div className="flex items-center gap-1.5 sm:gap-2 bg-slate-50 border border-slate-100 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl min-w-0">
               <Calendar size={13} className="text-slate-400 shrink-0" />
-              <span className="truncate">{job.experience_required || "Mid Level"}</span>
+              <span className="truncate">{job.experience_required || (isInternship ? "Fresher / Student" : "Any Experience")}</span>
             </div>
           </div>
         </div>

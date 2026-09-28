@@ -74,39 +74,51 @@ export default async function Home() {
           </div>
 
           <p className="text-base sm:text-lg md:text-xl text-slate-600 mb-8 sm:mb-10 max-w-2xl font-medium leading-relaxed px-2 sm:px-0">
-            Drop your resume. Get your AI match score. Track your favorite jobs with full descriptions and direct employer links.
+            Drop your resume. Get your AI match score. Discover verified full-time jobs and college internships with direct employer links.
           </p>
 
-          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 w-full sm:w-auto px-3 sm:px-0">
+          <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4 w-full sm:w-auto px-3 sm:px-0">
             {isLoggedIn ? (
               <>
                 <Link 
                   href="/jobs" 
-                  className="px-8 py-3.5 sm:py-4 bg-electric text-white rounded-xl font-semibold text-base sm:text-lg hover:bg-blue-700 transition-all shadow-md transform hover:-translate-y-0.5 w-full sm:w-auto flex items-center justify-center gap-2"
+                  className="px-8 py-3.5 sm:py-4 bg-electric text-white rounded-xl font-bold text-base sm:text-lg hover:bg-blue-700 transition-all shadow-md transform hover:-translate-y-0.5 w-full sm:w-auto flex items-center justify-center gap-2"
                 >
-                  Find Jobs <span>→</span>
+                  <span>💼 Browse Jobs</span>
+                </Link>
+                <Link 
+                  href="/internships" 
+                  className="px-8 py-3.5 sm:py-4 bg-purple-600 text-white rounded-xl font-bold text-base sm:text-lg hover:bg-purple-700 transition-all shadow-md transform hover:-translate-y-0.5 w-full sm:w-auto flex items-center justify-center gap-2"
+                >
+                  <span>🎓 Browse Internships</span>
                 </Link>
                 <Link 
                   href="/dashboard" 
-                  className="px-8 py-3.5 sm:py-4 bg-white text-slate-700 rounded-xl font-semibold text-base sm:text-lg border border-slate-200 hover:border-slate-300 hover:bg-slate-50 transition-all shadow-xs w-full sm:w-auto text-center"
+                  className="px-6 py-3.5 sm:py-4 bg-white text-slate-700 rounded-xl font-semibold text-base sm:text-lg border border-slate-200 hover:border-slate-300 hover:bg-slate-50 transition-all shadow-xs w-full sm:w-auto text-center"
                 >
-                  My Dashboard
+                  Dashboard
                 </Link>
               </>
             ) : (
               <>
                 <Link 
-                  href="/signup" 
-                  className="px-8 py-3.5 sm:py-4 bg-electric text-white rounded-xl font-semibold text-base sm:text-lg hover:bg-blue-700 transition-all shadow-md transform hover:-translate-y-0.5 w-full sm:w-auto flex items-center justify-center gap-2"
+                  href="/jobs" 
+                  className="px-7 py-3.5 sm:py-4 bg-electric text-white rounded-xl font-bold text-base sm:text-lg hover:bg-blue-700 transition-all shadow-md transform hover:-translate-y-0.5 w-full sm:w-auto flex items-center justify-center gap-2"
                 >
-                  Get Started Free <span>→</span>
+                  <span>💼 Explore Jobs</span>
                 </Link>
                 <Link 
-                  href="/jobs" 
-                  className="px-8 py-3.5 sm:py-4 bg-white text-emerald-700 rounded-xl font-semibold text-base sm:text-lg border border-emerald-200 hover:border-emerald-300 hover:bg-emerald-50 transition-all shadow-xs w-full sm:w-auto text-center flex items-center justify-center gap-2"
+                  href="/internships" 
+                  className="px-7 py-3.5 sm:py-4 bg-purple-600 text-white rounded-xl font-bold text-base sm:text-lg hover:bg-purple-700 transition-all shadow-md transform hover:-translate-y-0.5 w-full sm:w-auto flex items-center justify-center gap-2"
                 >
-                  <span>Browse 6,400+ Jobs</span>
-                  <span className="text-xs bg-emerald-500 text-white font-extrabold px-2 py-0.5 rounded-full uppercase">Free</span>
+                  <span>🎓 Explore Internships</span>
+                </Link>
+                <Link 
+                  href="/signup" 
+                  className="px-6 py-3.5 sm:py-4 bg-white text-emerald-700 rounded-xl font-bold text-base sm:text-lg border border-emerald-200 hover:border-emerald-300 hover:bg-emerald-50 transition-all shadow-xs w-full sm:w-auto text-center flex items-center justify-center gap-2"
+                >
+                  <span>Free Sign Up</span>
+                  <span className="text-[10px] bg-emerald-500 text-white font-extrabold px-1.5 py-0.5 rounded-full uppercase">10d Pass</span>
                 </Link>
               </>
             )}

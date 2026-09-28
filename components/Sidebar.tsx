@@ -12,7 +12,8 @@ import {
   Plus, 
   Zap, 
   ListTodo, 
-  Bookmark
+  Bookmark,
+  GraduationCap
 } from "@/components/Icons";
 import { LogOut, CreditCard, ShieldCheck } from "lucide-react";
 import { useState } from "react";
@@ -27,6 +28,7 @@ export default function Sidebar() {
   const navItems = [
     { href: "/dashboard", icon: <LayoutDashboard size={20} />, label: "Dashboard" },
     { href: "/jobs", icon: <Briefcase size={20} />, label: "Jobs" },
+    { href: "/internships", icon: <GraduationCap size={20} />, label: "Internships" },
     { href: "/tracker", icon: <ListTodo size={20} />, label: "Tracker" },
     { href: "/saved-jobs", icon: <Bookmark size={20} />, label: "Saved" },
     { href: "/profile", icon: <FileText size={20} />, label: "Profile" },
@@ -40,7 +42,10 @@ export default function Sidebar() {
 
   const isCurrentActive = (href: string) => {
     if (href === "/jobs") {
-      return pathname === "/jobs" || pathname.startsWith("/jobs/");
+      return pathname === "/jobs" || (pathname.startsWith("/jobs/") && !pathname.startsWith("/internships"));
+    }
+    if (href === "/internships") {
+      return pathname === "/internships" || pathname.startsWith("/internships/");
     }
     return pathname === href || (href !== "/" && pathname.startsWith(href));
   };
