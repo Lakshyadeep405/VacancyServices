@@ -175,7 +175,15 @@ export async function POST(req: Request) {
     const email = user.email;
 
     // surl and furl - should be absolute URLs
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+    const rawAppUrl = process.env.NEXT_PUBLIC_APP_URL?.trim();
+    if (process.env.NODE_ENV === "production" && (!rawAppUrl || rawAppUrl.includes("localhost"))) {
+      console.error("[Payment Initiate] CRITICAL: NEXT_PUBLIC_APP_URL is invalid or unset in production:", rawAppUrl);
+      return NextResponse.json(
+        { error: "Payment gateway configuration error. Contact support." },
+        { status: 500 }
+      );
+    }
+    const baseUrl = rawAppUrl || "http://localhost:3000";
     const surl = `${baseUrl}/api/payment/webhook`;
     const furl = `${baseUrl}/api/payment/webhook`; 
 

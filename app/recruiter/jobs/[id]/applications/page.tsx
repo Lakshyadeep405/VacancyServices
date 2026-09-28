@@ -42,7 +42,7 @@ export default async function ApplicationsPage({ params }: { params: { id: strin
 
   // 3. Fetch Applications joined with candidate, user info, and match_score
   const { data: applications, error: appError } = await supabase
-    .from("applications")
+    .from("job_applications")
     .select(`
       *,
       candidates (

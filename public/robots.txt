@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /dashboard
+Disallow: /recruiter/
+Disallow: /profile
+Disallow: /saved-jobs
+Disallow: /tracker
+
+Sitemap: https://vacancyservices.com/sitemap.xml

@@ -21,6 +21,7 @@ export async function middleware(request: NextRequest) {
     path === "/pricing" ||
     path === "/terms" ||
     path === "/privacy" ||
+    path === "/refund-policy" ||
     isAuthPage ||
     path === "/verify-email" ||
     path.startsWith("/auth/callback") ||

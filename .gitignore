@@ -39,6 +39,7 @@ venv/
 __pycache__/
 *.pyc
 crawler/venv/
-crawler/.env
+crawler/.env*
+*.template
 *.log
 run_server.sh
