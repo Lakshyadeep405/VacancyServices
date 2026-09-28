@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { Check, Rocket, Zap, Sparkles, Star, Briefcase } from "@/components/Icons";
-import { createClientComponentClient } from "@/lib/supabase";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { createClientComponentClient } from "@/lib/supabase";
+import { Check, Zap, Rocket, Star, Sparkles, HelpCircle } from "lucide-react";
+import Link from "next/link";
 
 // ─── CANDIDATE PLANS ────────────────────────────────────────────────────────
 const CANDIDATE_PLANS = [
@@ -12,148 +13,104 @@ const CANDIDATE_PLANS = [
     name: "Free",
     price: "₹0",
     numericAmount: "0",
-    period: "",
-    description: "Start your job search",
+    period: "/month",
+    description: "Essential tools to kick off your job search",
     features: [
-      "5 job applications / day",
-      "AI job matching",
-      "Basic job filters",
-      "Standard support",
+      "5 applications per day",
+      "Basic AI Resume match scores",
+      "Community support",
+      "Standard job search & filters",
     ],
     buttonText: "Current Plan",
     highlight: false,
     color: "slate",
+    badge: null,
     icon: "zap",
   },
   {
     id: "pro",
     name: "Pro",
-    price: "₹99",
-    numericAmount: "99",
+    price: "₹199",
+    numericAmount: "199",
     period: "/month",
-    description: "For active job seekers",
+    description: "For active job seekers who want daily momentum",
     features: [
-      "20 job applications / day",
-      "AI job scoring & ranking",
-      "Advanced filters",
-      "Priority email support",
-      "Profile analytics",
+      "20 applications per day",
+      "Detailed AI match breakdown",
+      "Skills gap analysis per job",
+      "AI Cover Letter Generator (10/day)",
+      "Email support",
     ],
     buttonText: "Upgrade to Pro",
     highlight: false,
-    color: "electric",
-    badge: null,
+    color: "blue",
+    badge: "Most Popular",
     icon: "rocket",
   },
   {
     id: "premium",
     name: "Premium",
-    price: "₹199",
-    numericAmount: "199",
+    price: "₹499",
+    numericAmount: "499",
     period: "/month",
-    description: "Serious about your career",
+    description: "Maximum visibility and AI acceleration",
     features: [
-      "50 job applications / day",
-      "All jobs AI scored",
-      "Profile visibility boost",
-      "Resume optimization tips",
-      "Priority support",
+      "50 applications per day",
+      "Unlimited AI Resume Scoring",
+      "Unlimited AI Cover Letters",
+      "Interview prep questions per job",
+      "Application Tracker sync",
+      "Priority email support",
     ],
-    buttonText: "Go Premium",
+    buttonText: "Get Premium",
     highlight: true,
-    color: "navy",
-    badge: "Most Popular",
+    color: "electric",
+    badge: "Best Value",
     icon: "star",
   },
   {
     id: "ultra",
     name: "Ultra",
-    price: "₹399",
-    numericAmount: "399",
+    price: "₹999",
+    numericAmount: "999",
     period: "/month",
-    description: "Unlimited applications",
+    description: "Unlimited power for high-frequency applicants",
     features: [
-      "Unlimited job applications",
-      "All AI features unlocked",
-      "Direct recruiter chat",
-      "Hidden job alerts",
-      "Dedicated support",
+      "Unlimited applications per day",
+      "All Premium features included",
+      "Auto-fill job applications",
+      "Direct recruiter contact finder",
+      "1-on-1 resume review feedback",
+      "24/7 VIP priority support",
     ],
     buttonText: "Go Ultra",
     highlight: false,
-    color: "black",
-    badge: null,
+    color: "purple",
+    badge: "Power User",
     icon: "sparkles",
-  },
-];
-
-// ─── RECRUITER PLANS ─────────────────────────────────────────────────────────
-const RECRUITER_PLANS = [
-  {
-    id: "recruiter_free",
-    name: "Starter",
-    price: "₹0",
-    numericAmount: "0",
-    period: "",
-    description: "Try VacancyServices for hiring",
-    features: [
-      "1 free job post",
-      "Up to 5 candidates can apply",
-      "Basic candidate search",
-      "AI match percentages",
-    ],
-    buttonText: "Current Plan",
-    highlight: false,
-    color: "slate",
-    badge: null,
-    icon: "zap",
-  },
-  {
-    id: "recruiter_pro",
-    name: "Business Pro",
-    price: "₹1,999",
-    numericAmount: "1999",
-    period: "/month",
-    description: "Scale your hiring pipeline",
-    features: [
-      "50 active job posts",
-      "Unlimited candidates can apply",
-      "AI candidate ranking & scoring",
-      "Bulk candidate messaging",
-      "Priority support",
-    ],
-    buttonText: "Get Business Pro",
-    highlight: true,
-    color: "electric",
-    badge: "For High Growth",
-    icon: "briefcase",
   },
 ];
 
 const FAQ = [
   {
     q: "Can I cancel my subscription?",
-    a: "Yes, you can cancel at any time. Your plan stays active until the end of the billing cycle.",
+    a: "Yes, you can cancel at any time. Your plan stays active until the end of the current billing cycle.",
   },
   {
     q: "How do daily application limits work?",
-    a: "Limits reset every midnight IST. Free users get 5/day, Pro 20/day, Premium 50/day, Ultra is unlimited.",
+    a: "Limits reset every midnight IST. Free users get 5/day, Pro 20/day, Premium 50/day, and Ultra is unlimited.",
   },
   {
     q: "Is payment secure?",
-    a: "All transactions are processed through PayU India — one of India's most trusted payment gateways.",
+    a: "All transactions are processed through PayU India — an RBI-authorized, 256-bit encrypted payment gateway.",
   },
   {
     q: "Are there hidden charges?",
-    a: "No. Prices shown are all-inclusive. GST may apply as per government regulations.",
+    a: "No. Prices shown are all-inclusive. You will never be billed for unexpected surcharges.",
   },
   {
-    q: "What happens after my 1 free recruiter post?",
-    a: "After your free post (with 5-candidate limit), upgrade to Business Pro to unlock 50 posts with unlimited applicants.",
-  },
-  {
-    q: "Can I switch plans?",
-    a: "Yes. You can upgrade at any time. Downgrades take effect at the end of the current billing cycle.",
+    q: "Can I switch or upgrade plans?",
+    a: "Yes. You can upgrade at any time to immediately expand your application quota and AI features.",
   },
 ];
 
@@ -162,14 +119,11 @@ function PlanIcon({ icon, className }: { icon: string; className?: string }) {
   if (icon === "rocket") return <Rocket {...props} />;
   if (icon === "star") return <Star {...props} />;
   if (icon === "sparkles") return <Sparkles {...props} />;
-  if (icon === "briefcase") return <Briefcase {...props} />;
   return <Zap {...props} />;
 }
 
 export default function PricingPage() {
-  const [tab, setTab] = useState<"candidate" | "recruiter">("candidate");
   const [currentPlan, setCurrentPlan] = useState("free");
-  const [userRole, setUserRole] = useState<"candidate" | "recruiter" | null>(null);
   const [loading, setLoading] = useState(true);
   const [upgrading, setUpgrading] = useState<string | null>(null);
   const supabase = createClientComponentClient();
@@ -185,7 +139,6 @@ export default function PricingPage() {
         return;
       }
 
-      // Try candidate first
       const { data: candidate } = await supabase
         .from("candidates")
         .select("plan")
@@ -194,23 +147,6 @@ export default function PricingPage() {
 
       if (candidate) {
         setCurrentPlan(candidate.plan || "free");
-        setUserRole("candidate");
-        setTab("candidate");
-        setLoading(false);
-        return;
-      }
-
-      // Try recruiter
-      const { data: recruiter } = await supabase
-        .from("recruiters")
-        .select("plan")
-        .eq("user_id", session.user.id)
-        .single();
-
-      if (recruiter) {
-        setCurrentPlan(recruiter.plan || "recruiter_free");
-        setUserRole("recruiter");
-        setTab("recruiter");
       }
 
       setLoading(false);
@@ -219,7 +155,7 @@ export default function PricingPage() {
   }, [supabase]);
 
   const handleUpgrade = async (planId: string, amount: string, planName: string) => {
-    if (planId === currentPlan || planId === "free" || planId === "recruiter_free") return;
+    if (planId === currentPlan || planId === "free") return;
 
     setUpgrading(planId);
     try {
@@ -253,7 +189,7 @@ export default function PricingPage() {
     }
   };
 
-  const plans = tab === "candidate" ? CANDIDATE_PLANS : RECRUITER_PLANS;
+  const plans = CANDIDATE_PLANS;
 
   if (loading) {
     return (
@@ -269,48 +205,19 @@ export default function PricingPage() {
 
         {/* ── Header ── */}
         <div className="text-center mb-12">
-          <h1 className="text-5xl font-black text-navy mb-4 tracking-tight">
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-50 text-blue-700 text-xs font-bold mb-4">
+            <Zap size={14} /> Accelerate Your Career
+          </div>
+          <h1 className="text-4xl md:text-5xl font-black text-navy mb-4 tracking-tight">
             Simple, transparent <span className="text-electric">pricing</span>
           </h1>
           <p className="text-slate-500 text-lg font-medium max-w-2xl mx-auto">
-            Pay only for what you need. Cancel anytime. No hidden fees.
+            Choose the plan that fits your job search. Cancel anytime. No hidden fees.
           </p>
         </div>
 
-        {/* ── Tab Toggle ── */}
-        <div className="flex justify-center mb-12">
-          <div className="inline-flex bg-white border border-slate-200 rounded-2xl p-1 shadow-sm">
-            <button
-              onClick={() => setTab("candidate")}
-              className={`px-6 py-2.5 rounded-xl font-bold text-sm transition-all ${
-                tab === "candidate"
-                  ? "bg-electric text-white shadow"
-                  : "text-slate-500 hover:text-navy"
-              }`}
-            >
-              👤 For Candidates
-            </button>
-            <button
-              onClick={() => setTab("recruiter")}
-              className={`px-6 py-2.5 rounded-xl font-bold text-sm transition-all ${
-                tab === "recruiter"
-                  ? "bg-electric text-white shadow"
-                  : "text-slate-500 hover:text-navy"
-              }`}
-            >
-              🏢 For Recruiters / HR
-            </button>
-          </div>
-        </div>
-
         {/* ── Plan Cards ── */}
-        <div
-          className={`grid gap-6 ${
-            tab === "candidate"
-              ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"
-              : "grid-cols-1 sm:grid-cols-2 max-w-3xl mx-auto"
-          }`}
-        >
+        <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
           {plans.map((plan) => {
             const isCurrentPlan = currentPlan === plan.id;
             const isFree = plan.numericAmount === "0";
@@ -318,54 +225,58 @@ export default function PricingPage() {
             return (
               <div
                 key={plan.id}
-                className={`relative bg-white rounded-[28px] p-7 flex flex-col transition-all duration-300 border ${
+                className={`relative rounded-3xl p-7 flex flex-col transition-all duration-300 ${
                   plan.highlight
-                    ? "border-electric ring-2 ring-electric/20 shadow-[0_20px_50px_rgba(0,102,255,0.12)] scale-[1.03] z-10"
-                    : "border-slate-200 hover:border-slate-300 hover:shadow-xl"
+                    ? "bg-white border-2 border-electric shadow-xl shadow-electric/10 scale-[1.02]"
+                    : "bg-white border border-slate-200/80 shadow-sm hover:shadow-md"
                 }`}
               >
                 {/* Badge */}
                 {plan.badge && (
-                  <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-electric text-white px-4 py-1 rounded-full text-xs font-black uppercase tracking-widest shadow-lg whitespace-nowrap">
+                  <span
+                    className={`absolute -top-3 left-1/2 -translate-x-1/2 text-[11px] font-black uppercase tracking-wider px-3.5 py-1 rounded-full text-white shadow-sm ${
+                      plan.highlight ? "bg-electric" : "bg-navy"
+                    }`}
+                  >
                     {plan.badge}
-                  </div>
+                  </span>
                 )}
 
-                {/* Icon + Name */}
-                <div className="mb-6">
+                {/* Plan Header */}
+                <div className="flex items-center gap-3 mb-4">
                   <div
-                    className={`w-11 h-11 rounded-2xl flex items-center justify-center mb-4 ${
-                      isFree
-                        ? "bg-slate-100 text-slate-500"
-                        : plan.highlight
-                        ? "bg-electric/10 text-electric"
-                        : "bg-navy/10 text-navy"
+                    className={`w-10 h-10 rounded-2xl flex items-center justify-center ${
+                      plan.highlight
+                        ? "bg-electric text-white shadow-sm shadow-electric/30"
+                        : "bg-slate-100 text-slate-700"
                     }`}
                   >
                     <PlanIcon icon={plan.icon} />
                   </div>
-                  <h3 className="text-xl font-extrabold text-navy">{plan.name}</h3>
-                  <p className="text-slate-400 text-sm font-semibold mt-0.5">{plan.description}</p>
-                </div>
-
-                {/* Price */}
-                <div className="mb-6">
-                  <div className="flex items-baseline gap-1">
-                    <span className="text-4xl font-black text-navy">{plan.price}</span>
-                    {plan.period && (
-                      <span className="text-slate-400 font-bold text-sm">{plan.period}</span>
-                    )}
+                  <div>
+                    <h3 className="font-black text-navy text-lg">{plan.name}</h3>
+                    <p className="text-xs text-slate-400 font-medium">{plan.period.replace("/", "") || "Forever"}</p>
                   </div>
                 </div>
 
+                {/* Price */}
+                <div className="mb-4">
+                  <span className="text-4xl font-black text-navy">{plan.price}</span>
+                  <span className="text-slate-400 font-semibold text-sm">{plan.period}</span>
+                </div>
+
+                <p className="text-xs text-slate-500 mb-6 leading-relaxed min-h-[36px]">
+                  {plan.description}
+                </p>
+
                 {/* Features */}
                 <ul className="space-y-3 mb-8 flex-1">
-                  {plan.features.map((feature, i) => (
-                    <li key={i} className="flex items-start gap-3">
-                      <div className="mt-0.5 flex-shrink-0 w-5 h-5 rounded-full bg-green-50 flex items-center justify-center">
-                        <Check size={11} className="text-green-500" strokeWidth={3} />
+                  {plan.features.map((feat, i) => (
+                    <li key={i} className="flex items-start gap-2.5 text-xs font-semibold text-slate-600">
+                      <div className="w-4 h-4 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 mt-0.5">
+                        <Check size={11} strokeWidth={3} />
                       </div>
-                      <span className="text-sm font-semibold text-slate-600">{feature}</span>
+                      <span>{feat}</span>
                     </li>
                   ))}
                 </ul>
@@ -373,24 +284,21 @@ export default function PricingPage() {
                 {/* CTA Button */}
                 <button
                   onClick={() => handleUpgrade(plan.id, plan.numericAmount, plan.name)}
-                  disabled={isCurrentPlan || isFree || upgrading !== null}
-                  className={`w-full py-3.5 rounded-2xl font-black text-sm transition-all ${
+                  disabled={isCurrentPlan || isFree || upgrading === plan.id}
+                  className={`w-full py-3.5 rounded-2xl font-black text-sm transition-all flex items-center justify-center gap-2 ${
                     isCurrentPlan
                       ? "bg-slate-100 text-slate-400 cursor-default"
                       : isFree
-                      ? "bg-slate-100 text-slate-400 cursor-default"
+                      ? "bg-slate-100 text-slate-500 hover:bg-slate-200"
                       : plan.highlight
-                      ? "bg-electric text-white hover:bg-blue-700 shadow-lg shadow-electric/25 hover:scale-[1.02]"
-                      : "bg-navy text-white hover:bg-[#1a2530] hover:scale-[1.02]"
-                  }`}
+                      ? "bg-electric text-white hover:bg-blue-700 shadow-md shadow-electric/25 hover:shadow-lg"
+                      : "bg-navy text-white hover:bg-slate-800 shadow-sm"
+                  } disabled:opacity-50`}
                 >
                   {upgrading === plan.id ? (
-                    <div className="flex items-center justify-center gap-2">
-                      <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                      Redirecting to PayU...
-                    </div>
+                    <span className="animate-pulse">Connecting to PayU...</span>
                   ) : isCurrentPlan ? (
-                    "✓ CURRENT PLAN"
+                    "✓ Active Plan"
                   ) : (
                     plan.buttonText
                   )}
@@ -399,21 +307,6 @@ export default function PricingPage() {
             );
           })}
         </div>
-
-        {/* ── Recruiter Notice ── */}
-        {tab === "recruiter" && (
-          <div className="mt-8 max-w-3xl mx-auto bg-amber-50 border border-amber-200 rounded-2xl p-5 flex gap-4 items-start">
-            <span className="text-2xl">💡</span>
-            <div>
-              <p className="font-bold text-amber-800 text-sm">How the free recruiter post works</p>
-              <p className="text-amber-700 text-sm mt-1">
-                Your first job post is completely free — but only <strong>5 candidates</strong> can apply to it.
-                Once you upgrade to <strong>Business Pro (₹1,999/month)</strong>, you unlock up to{" "}
-                <strong>50 concurrent job posts</strong> with <strong>unlimited candidates</strong> applying to each.
-              </p>
-            </div>
-          </div>
-        )}
 
         {/* ── FAQ ── */}
         <div className="mt-24 border-t border-slate-200 pt-16">
@@ -430,12 +323,13 @@ export default function PricingPage() {
           </div>
         </div>
 
-        {/* ── Money-back note ── */}
-        <div className="mt-16 text-center">
+        {/* ── Security / Compliance footer note ── */}
+        <div className="mt-16 text-center space-y-2">
           <p className="text-slate-400 text-sm font-medium">
-            🔒 Secure payments via{" "}
-            <span className="font-bold text-slate-600">PayU India</span> &nbsp;·&nbsp; All plans are
-            monthly &nbsp;·&nbsp; Cancel anytime
+            🔒 Secure payments via <span className="font-bold text-slate-600">PayU India</span> &bull; All plans are monthly &bull; Cancel anytime
+          </p>
+          <p className="text-xs text-slate-400">
+            Read our <Link href="/refund-policy" className="underline hover:text-navy">Cancellation &amp; Refund Policy</Link> and <Link href="/terms" className="underline hover:text-navy">Terms of Service</Link>.
           </p>
         </div>
       </div>

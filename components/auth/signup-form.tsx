@@ -43,25 +43,6 @@ export default function SignupForm() {
         <p className="text-slate-500 text-sm mt-2">Join vacancyservices.com with just one click</p>
       </div>
 
-      {/* Tabs */}
-      <div className="flex p-1 bg-light rounded-lg mb-8">
-        <button
-          onClick={() => setRole("candidate")}
-          className={`flex-1 py-2 text-sm font-semibold rounded-md transition-all ${
-            role === "candidate" ? "bg-white text-navy shadow-sm" : "text-slate-500 hover:text-slate-700"
-          }`}
-        >
-          Job Seeker
-        </button>
-        <button
-          onClick={() => setRole("recruiter")}
-          className={`flex-1 py-2 text-sm font-semibold rounded-md transition-all ${
-            role === "recruiter" ? "bg-white text-navy shadow-sm" : "text-slate-500 hover:text-slate-700"
-          }`}
-        >
-          Recruiter
-        </button>
-      </div>
 
       {error && (
         <div className="bg-red-50 text-red-600 p-3 rounded-lg text-sm border border-red-100 mb-4">

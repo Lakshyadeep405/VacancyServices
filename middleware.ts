@@ -111,18 +111,12 @@ export async function middleware(request: NextRequest) {
 
     let role = user.user_metadata?.role;
 
-    if (isAuthPage) {
-      const target = role === "recruiter" ? "/recruiter" : "/dashboard";
-      return redirectWithCookies(target);
+    if (path.startsWith("/recruiter")) {
+      return NextResponse.redirect(new URL("/jobs", request.url));
     }
 
-    if (role === "candidate" && path.startsWith("/recruiter")) {
-      return redirectWithCookies("/");
-    } else if (role === "recruiter") {
-      const recruiterRestricted = ["/dashboard", "/onboarding", "/saved-jobs", "/profile"];
-      if (recruiterRestricted.includes(path) || path.startsWith("/jobs/")) {
-        return redirectWithCookies("/recruiter");
-      }
+    if (isAuthPage) {
+      return redirectWithCookies("/dashboard");
     }
 
     return response;

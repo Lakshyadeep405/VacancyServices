@@ -91,11 +91,11 @@ export default function Navbar() {
       return (
         <>
           <div className="hidden lg:flex items-center space-x-6 mr-6">
-            <Link href="/login" className="text-sm font-bold text-slate-600 hover:text-slate-900">
-              For Job Seekers
+            <Link href="/jobs" className="text-sm font-bold text-slate-600 hover:text-slate-900">
+              Find Jobs
             </Link>
-            <Link href="/login?recruiter=true" className="text-sm font-bold text-slate-600 hover:text-slate-900">
-              For Recruiters
+            <Link href="/pricing" className="text-sm font-bold text-slate-600 hover:text-slate-900">
+              Pricing
             </Link>
             <Link href="/jobs" className="text-sm font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-1.5 bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-200">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
@@ -120,35 +120,21 @@ export default function Navbar() {
       );
     }
 
-    const isRecruiter = role === 'recruiter';
-
     return (
       <div className="flex items-center w-full justify-between lg:justify-end">
         {/* Desktop Links */}
         <div className="hidden lg:flex items-center space-x-8 mr-10">
-          {isRecruiter ? (
-            <>
-              <Link href="/recruiter/dashboard" className={`text-sm font-bold ${isActive('/recruiter/dashboard') ? 'text-electric' : 'text-slate-600 hover:text-navy'} tracking-tight`}>Dashboard</Link>
-              <Link href="/recruiter/post-job" className={`text-sm font-bold ${isActive('/recruiter/post-job') ? 'text-electric' : 'text-slate-600 hover:text-navy'} tracking-tight`}>Post Job</Link>
-              <Link href="/recruiter/jobs" className={`text-sm font-bold ${isActive('/recruiter/jobs') ? 'text-electric' : 'text-slate-600 hover:text-navy'} tracking-tight`}>My Jobs</Link>
-            </>
-          ) : (
-            <>
-              <Link href="/jobs" className={`text-sm font-bold ${isActive('/jobs') ? 'text-electric' : 'text-slate-600 hover:text-navy'} tracking-tight`}>Find Jobs</Link>
-              <Link href="/tracker" className={`text-sm font-bold ${isActive('/tracker') ? 'text-electric' : 'text-slate-600 hover:text-navy'} tracking-tight`}>Tracker</Link>
-              <Link href="/dashboard" className={`text-sm font-bold ${isActive('/dashboard') ? 'text-electric' : 'text-slate-600 hover:text-navy'} tracking-tight`}>Dashboard</Link>
-              <Link href="/saved-jobs" className={`text-sm font-bold ${isActive('/saved-jobs') ? 'text-electric' : 'text-slate-600 hover:text-navy'} tracking-tight`}>Saved</Link>
-            </>
-          )}
+          <Link href="/jobs" className={`text-sm font-bold ${isActive('/jobs') ? 'text-electric' : 'text-slate-600 hover:text-navy'} tracking-tight`}>Find Jobs</Link>
+          <Link href="/tracker" className={`text-sm font-bold ${isActive('/tracker') ? 'text-electric' : 'text-slate-600 hover:text-navy'} tracking-tight`}>Tracker</Link>
+          <Link href="/dashboard" className={`text-sm font-bold ${isActive('/dashboard') ? 'text-electric' : 'text-slate-600 hover:text-navy'} tracking-tight`}>Dashboard</Link>
+          <Link href="/saved-jobs" className={`text-sm font-bold ${isActive('/saved-jobs') ? 'text-electric' : 'text-slate-600 hover:text-navy'} tracking-tight`}>Saved</Link>
         </div>
 
         <div className="flex items-center gap-4">
-          {!isRecruiter && (
-            <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              10-Day Free Pass
-            </span>
-          )}
+          <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            10-Day Free Pass
+          </span>
           <Link href="/profile" className="w-10 h-10 bg-slate-100 rounded-full flex items-center justify-center text-slate-500 hover:bg-electric/10 hover:text-electric transition-all ml-2">
             <span className="font-bold text-xs">{session.user.email?.[0].toUpperCase()}</span>
           </Link>
@@ -169,8 +155,8 @@ export default function Navbar() {
     if (!session) {
       return (
         <div className="flex flex-col space-y-4 px-4 pt-4 pb-6">
-          <Link href="/login" onClick={() => setIsOpen(false)} className="text-sm font-semibold text-slate-700">For Job Seekers</Link>
-          <Link href="/login?recruiter=true" onClick={() => setIsOpen(false)} className="text-sm font-semibold text-slate-700">For Recruiters</Link>
+          <Link href="/jobs" onClick={() => setIsOpen(false)} className="text-sm font-semibold text-slate-700">Find Jobs</Link>
+          <Link href="/pricing" onClick={() => setIsOpen(false)} className="text-sm font-semibold text-slate-700">Pricing</Link>
           <Link href="/jobs" onClick={() => setIsOpen(false)} className="text-sm font-bold text-emerald-600">Browse Jobs (Free Pass Active)</Link>
           <hr className="border-slate-100" />
           <Link href="/login" onClick={() => setIsOpen(false)} className="text-sm font-semibold text-slate-700">Log in</Link>

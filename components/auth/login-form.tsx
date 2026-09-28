@@ -17,11 +17,6 @@ export default function LoginForm() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (searchParams.get("recruiter") === "true") {
-      setRole("recruiter");
-    }
-  }, [searchParams]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -105,25 +100,6 @@ export default function LoginForm() {
         <p className="text-slate-500 text-sm mt-2">Log in to your account to continue</p>
       </div>
 
-      {/* Tabs */}
-      <div className="flex p-1 bg-light rounded-lg mb-8">
-        <button
-          onClick={() => setRole("candidate")}
-          className={`flex-1 py-2 text-sm font-semibold rounded-md transition-all ${
-            role === "candidate" ? "bg-white text-navy shadow-sm" : "text-slate-500 hover:text-slate-700"
-          }`}
-        >
-          Job Seeker
-        </button>
-        <button
-          onClick={() => setRole("recruiter")}
-          className={`flex-1 py-2 text-sm font-semibold rounded-md transition-all ${
-            role === "recruiter" ? "bg-white text-navy shadow-sm" : "text-slate-500 hover:text-slate-700"
-          }`}
-        >
-          Recruiter
-        </button>
-      </div>
 
       <button
         onClick={handleGoogleLogin}

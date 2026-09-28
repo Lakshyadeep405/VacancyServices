@@ -238,10 +238,10 @@ export default async function Home() {
                   Get Started Free
                 </Link>
                 <Link 
-                  href="/login?recruiter=true" 
+                  href="/jobs" 
                   className="px-8 py-4 bg-transparent text-white border border-slate-600 hover:border-slate-400 hover:bg-slate-800 rounded-lg font-semibold text-lg transition-all shadow-lg w-full sm:w-auto"
                 >
-                  I am a Recruiter
+                  Browse Jobs
                 </Link>
               </div>
             </>

@@ -20,24 +20,13 @@ export default function Sidebar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const isRecruiterPath = pathname.startsWith("/recruiter");
-
-  const candidateItems = [
+  const navItems = [
     { href: "/dashboard", icon: <LayoutDashboard size={20} />, label: "Dashboard" },
     { href: "/jobs", icon: <Briefcase size={20} />, label: "Jobs" },
     { href: "/tracker", icon: <ListTodo size={20} />, label: "Tracker" },
     { href: "/saved-jobs", icon: <Bookmark size={20} />, label: "Saved" },
     { href: "/profile", icon: <FileText size={20} />, label: "Profile" },
   ];
-
-  const recruiterItems = [
-    { href: "/recruiter/dashboard", icon: <LayoutDashboard size={20} />, label: "Stats" },
-    { href: "/recruiter/jobs", icon: <Briefcase size={20} />, label: "My Jobs" },
-    { href: "/recruiter/post-job", icon: <Plus size={20} />, label: "Post" },
-    { href: "/profile", icon: <User size={20} />, label: "Account" },
-  ];
-
-  const navItems = isRecruiterPath ? recruiterItems : candidateItems;
 
   return (
     <>
