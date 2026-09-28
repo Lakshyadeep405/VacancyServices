@@ -200,24 +200,24 @@ export default function PricingPage() {
   }
 
   return (
-    <div className="bg-[#F8FAFC] min-h-screen pt-24 pb-24 px-6">
+    <div className="bg-[#F8FAFC] min-h-screen pt-16 sm:pt-24 pb-16 sm:pb-24 px-4 sm:px-6">
       <div className="max-w-6xl mx-auto">
 
         {/* ── Header ── */}
-        <div className="text-center mb-12">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-50 text-blue-700 text-xs font-bold mb-4">
+        <div className="text-center mb-8 sm:mb-12">
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-50 text-blue-700 text-xs font-bold mb-3 sm:mb-4">
             <Zap size={14} /> Accelerate Your Career
           </div>
-          <h1 className="text-4xl md:text-5xl font-black text-navy mb-4 tracking-tight">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-black text-navy mb-3 sm:mb-4 tracking-tight">
             Simple, transparent <span className="text-electric">pricing</span>
           </h1>
-          <p className="text-slate-500 text-lg font-medium max-w-2xl mx-auto">
+          <p className="text-slate-500 text-base sm:text-lg font-medium max-w-2xl mx-auto px-2 sm:px-0">
             Choose the plan that fits your job search. Cancel anytime. No hidden fees.
           </p>
         </div>
 
         {/* ── Plan Cards ── */}
-        <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-5 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
           {plans.map((plan) => {
             const isCurrentPlan = currentPlan === plan.id;
             const isFree = plan.numericAmount === "0";
@@ -225,10 +225,10 @@ export default function PricingPage() {
             return (
               <div
                 key={plan.id}
-                className={`relative rounded-3xl p-7 flex flex-col transition-all duration-300 ${
+                className={`relative rounded-3xl p-5 sm:p-7 flex flex-col transition-all duration-300 ${
                   plan.highlight
-                    ? "bg-white border-2 border-electric shadow-xl shadow-electric/10 scale-[1.02]"
-                    : "bg-white border border-slate-200/80 shadow-sm hover:shadow-md"
+                    ? "bg-white border-2 border-electric shadow-xl shadow-electric/10 sm:scale-[1.02]"
+                    : "bg-white border border-slate-200/80 shadow-xs hover:shadow-md"
                 }`}
               >
                 {/* Badge */}

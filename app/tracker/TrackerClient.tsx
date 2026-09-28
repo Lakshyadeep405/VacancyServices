@@ -99,25 +99,26 @@ export default function TrackerClient({
   const offeredCount = applications.filter((a) => a.stage === "offered").length;
 
   return (
-    <div className="min-h-screen bg-slate-50 pt-16">
-      <div className="max-w-screen-2xl mx-auto px-4 py-8">
+    <div className="min-h-screen bg-slate-50">
+      <div className="max-w-screen-2xl mx-auto px-4 py-4 sm:py-8">
         {/* Header */}
-        <div className="mb-8">
-          <div className="flex items-center justify-between flex-wrap gap-4">
+        <div className="mb-6 sm:mb-8">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h1 className="text-3xl font-black text-slate-900">
+              <h1 className="text-2xl sm:text-3xl font-black text-slate-900">
                 Application Tracker
               </h1>
-              <p className="text-slate-500 text-sm mt-1">
+              <p className="text-slate-500 text-xs sm:text-sm mt-0.5 sm:mt-1">
                 Your end-to-end job search pipeline
               </p>
             </div>
-            <div className="flex items-center gap-3">
+            
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
               {/* View Mode Toggle */}
-              <div className="flex bg-white border border-slate-200 rounded-xl overflow-hidden">
+              <div className="flex bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
                 <button
                   onClick={() => setViewMode("kanban")}
-                  className={`px-4 py-2 text-xs font-bold transition-colors ${
+                  className={`px-3 sm:px-4 py-2 text-xs font-bold transition-colors ${
                     viewMode === "kanban"
                       ? "bg-navy text-white"
                       : "text-slate-500 hover:text-slate-700"
@@ -127,7 +128,7 @@ export default function TrackerClient({
                 </button>
                 <button
                   onClick={() => setViewMode("list")}
-                  className={`px-4 py-2 text-xs font-bold transition-colors ${
+                  className={`px-3 sm:px-4 py-2 text-xs font-bold transition-colors ${
                     viewMode === "list"
                       ? "bg-navy text-white"
                       : "text-slate-500 hover:text-slate-700"
@@ -136,18 +137,20 @@ export default function TrackerClient({
                   📝 List
                 </button>
               </div>
+
               <button
                 onClick={handleSweepStale}
                 disabled={sweeping}
-                className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 border border-slate-200 disabled:bg-slate-50 text-slate-700 font-bold text-xs rounded-xl transition-colors flex items-center gap-1.5"
+                className="px-3 sm:px-4 py-2 bg-slate-100 hover:bg-slate-200 border border-slate-200 disabled:bg-slate-50 text-slate-700 font-bold text-xs rounded-xl transition-colors flex items-center gap-1.5"
                 title="Automatically mark applications silent for 60+ days as No Response"
               >
                 <span>🧹</span>
-                {sweeping ? "Sweeping…" : "Sweep Stale (>60d)"}
+                <span>{sweeping ? "Sweeping…" : "Sweep Stale"}</span>
               </button>
+
               <Link
                 href="/jobs"
-                className="px-5 py-2.5 bg-[#00E599] hover:bg-[#00d68f] text-slate-900 font-black text-sm rounded-xl transition-colors"
+                className="px-3.5 sm:px-5 py-2 bg-[#00E599] hover:bg-[#00d68f] text-slate-900 font-black text-xs sm:text-sm rounded-xl transition-colors"
               >
                 + Add Jobs
               </Link>
@@ -161,7 +164,7 @@ export default function TrackerClient({
           )}
 
           {/* Stats Row */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-4 mt-5 sm:mt-6">
             {[
               { label: "Total Tracked", value: totalCount, icon: "📁" },
               { label: "In Pipeline", value: appliedCount, icon: "✅" },
@@ -170,12 +173,12 @@ export default function TrackerClient({
             ].map((stat) => (
               <div
                 key={stat.label}
-                className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"
+                className="bg-white rounded-xl sm:rounded-2xl border border-slate-200 p-3 sm:p-4 shadow-xs"
               >
-                <p className="text-2xl font-black text-slate-900">
+                <p className="text-xl sm:text-2xl font-black text-slate-900">
                   {stat.icon} {stat.value}
                 </p>
-                <p className="text-xs text-slate-400 font-medium mt-1">
+                <p className="text-[11px] sm:text-xs text-slate-400 font-medium mt-0.5 sm:mt-1">
                   {stat.label}
                 </p>
               </div>
@@ -185,7 +188,7 @@ export default function TrackerClient({
 
         {/* ══ KANBAN VIEW ══════════════════════════════════════════ */}
         {viewMode === "kanban" && (
-          <div className="overflow-x-auto pb-4">
+          <div className="-mx-4 px-4 overflow-x-auto no-scrollbar pb-4">
             <div className="flex gap-4 min-w-max">
               {COLUMNS.map((col) => {
                 const colApps = byStage(col.id);

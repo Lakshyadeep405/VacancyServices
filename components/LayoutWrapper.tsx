@@ -38,11 +38,11 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
     <div className="flex flex-col min-h-screen bg-[#F8FAFC]">
       <div className="flex flex-1">
         <Sidebar />
-        <main className="flex-1 lg:ml-[80px] w-full min-w-0">
+        <main className="flex-1 lg:ml-[80px] w-full min-w-0 pt-14 lg:pt-0 pb-16 lg:pb-0">
           {children}
         </main>
       </div>
-      <div className="lg:ml-[80px]">
+      <div className="lg:ml-[80px] pb-16 lg:pb-0">
         <Footer />
       </div>
       <TruePilotDrawer />

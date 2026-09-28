@@ -166,15 +166,18 @@ export default function Navbar() {
     }
 
     return (
-      <div className="flex flex-col space-y-4 px-4 pt-4 pb-6">
-        <div className="flex items-center justify-between">
-          <Link href="/jobs" onClick={() => setIsOpen(false)} className="text-sm font-semibold text-slate-700">Find Jobs</Link>
-          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">10-Day Free Pass</span>
+      <div className="flex flex-col space-y-3 px-5 pt-4 pb-6">
+        <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+          <Link href="/jobs" onClick={() => setIsOpen(false)} className="text-sm font-bold text-slate-900">Find Jobs</Link>
+          <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">10-Day Free Pass</span>
         </div>
-        <Link href="/dashboard" onClick={() => setIsOpen(false)} className="text-sm font-semibold text-slate-700">Dashboard</Link>
-        <Link href="/tracker" onClick={() => setIsOpen(false)} className="text-sm font-semibold text-slate-700">Tracker</Link>
-        <hr className="border-slate-100" />
-        <button onClick={() => { setIsOpen(false); handleLogout(); }} className="text-left text-sm font-semibold text-slate-700">Log out</button>
+        <Link href="/dashboard" onClick={() => setIsOpen(false)} className="text-sm font-semibold text-slate-700 hover:text-electric py-1">Dashboard</Link>
+        <Link href="/tracker" onClick={() => setIsOpen(false)} className="text-sm font-semibold text-slate-700 hover:text-electric py-1">Application Tracker</Link>
+        <Link href="/saved-jobs" onClick={() => setIsOpen(false)} className="text-sm font-semibold text-slate-700 hover:text-electric py-1">Saved Jobs</Link>
+        <Link href="/profile" onClick={() => setIsOpen(false)} className="text-sm font-semibold text-slate-700 hover:text-electric py-1">My Profile</Link>
+        <Link href="/pricing" onClick={() => setIsOpen(false)} className="text-sm font-semibold text-slate-700 hover:text-electric py-1">Pricing & Plans</Link>
+        <hr className="border-slate-100 my-1" />
+        <button onClick={() => { setIsOpen(false); handleLogout(); }} className="text-left text-sm font-bold text-red-600 hover:text-red-700 py-1">Log out</button>
       </div>
     );
   }
@@ -183,7 +186,7 @@ export default function Navbar() {
     <nav className="bg-white/90 backdrop-blur-md border-b border-slate-200/80 h-16 fixed w-full top-0 left-0 z-50 shadow-xs">
       <div className="max-w-7xl mx-auto px-4 h-full flex items-center justify-between">
         {/* Logo */}
-        <Link href="/" className="flex items-center space-x-2.5 shrink-0 pr-8 group">
+        <Link href="/" className="flex items-center space-x-2.5 shrink-0 pr-2 sm:pr-8 group">
           <div className="w-8 h-8 bg-gradient-to-tr from-blue-600 to-electric rounded-xl flex items-center justify-center text-white shadow-sm shadow-electric/25 group-hover:scale-105 transition-transform">
             <Check size={20} strokeWidth={3} />
           </div>

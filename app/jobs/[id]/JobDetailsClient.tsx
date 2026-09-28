@@ -135,45 +135,63 @@ export default function JobDetailsClient({
   const missingSkills = score?.missing_skills || [];
 
   return (
-    <div className="bg-[#F8FAFC] min-h-screen pt-4 pb-20 px-6 lg:px-12">
-      <Link href="/jobs" className="inline-flex items-center gap-2 text-sm font-bold text-slate-500 hover:text-slate-800 mb-6 transition-colors">
+    <div className="bg-[#F8FAFC] min-h-screen pt-3 sm:pt-4 pb-28 lg:pb-20 px-4 sm:px-6 lg:px-12">
+      <Link href="/jobs" className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-500 hover:text-slate-800 mb-4 sm:mb-6 transition-colors">
         <ArrowLeft size={16} /> Back to jobs
       </Link>
 
-      <div className="flex flex-col lg:flex-row items-start gap-8 max-w-7xl mx-auto">
+      <div className="flex flex-col lg:flex-row items-start gap-6 lg:gap-8 max-w-7xl mx-auto">
         
         {/* LEFT COLUMN (65%) */}
         <div className="flex-1 w-full space-y-6">
           
           {/* Header Card */}
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-8">
-            <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight mb-4">{job.title}</h1>
+          <div className="bg-white rounded-3xl border border-slate-200 shadow-xs p-5 sm:p-8">
+            <div className="flex items-start justify-between gap-4">
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mb-3">{job.title}</h1>
+              
+              {/* Mobile Match Score Pill */}
+              {score && typeof score.score === 'number' && (
+                <div className="lg:hidden shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-950 text-white shadow-xs">
+                  <span 
+                    className="w-2 h-2 rounded-full" 
+                    style={{ backgroundColor: score.score >= 80 ? '#14B8A6' : score.score >= 60 ? '#F59E0B' : '#94A3B8' }} 
+                  />
+                  <span className="text-sm font-black text-[#00E599]">{score.score}%</span>
+                  <span className="text-[10px] text-slate-300 font-bold uppercase tracking-wider">Match</span>
+                </div>
+              )}
+            </div>
             
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-12 h-12 bg-slate-50 border border-slate-100 rounded-xl flex items-center justify-center">
-                <Building className="text-slate-400" size={24} />
+            <div className="flex items-center gap-3 mb-5">
+              <div className="w-10 h-10 sm:w-12 sm:h-12 bg-slate-50 border border-slate-100 rounded-xl flex items-center justify-center shrink-0">
+                <Building className="text-slate-400" size={20} />
               </div>
-              <div>
-                <div className="font-bold text-slate-800 text-lg flex items-center gap-2">
-                  <span>{job.company}</span>
+              <div className="min-w-0">
+                <div className="font-bold text-slate-800 text-base sm:text-lg flex items-center gap-2 flex-wrap">
+                  <span className="truncate">{job.company}</span>
                   <JobTrustBadge job={job} />
                 </div>
-                <div className="text-sm text-slate-500 mt-0.5">{job.category || "Information Technology"} • Growth Stage</div>
+                <div className="text-xs sm:text-sm text-slate-500 mt-0.5 truncate">{job.category || "Information Technology"} • Growth Stage</div>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 py-6 border-y border-slate-100">
-              <div className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-                <MapPin size={16} className="text-slate-400" /> {job.city || "Remote"}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-4 py-4 sm:py-6 border-y border-slate-100 text-xs sm:text-sm font-semibold text-slate-700">
+              <div className="flex items-center gap-2 min-w-0">
+                <MapPin size={16} className="text-slate-400 shrink-0" /> 
+                <span className="truncate">{job.city || "Remote"}</span>
               </div>
-              <div className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-                <Zap size={16} className="text-slate-400" /> {job.salary_range || "Competitive"}
+              <div className="flex items-center gap-2 min-w-0">
+                <Zap size={16} className="text-slate-400 shrink-0" /> 
+                <span className="truncate">{job.salary_range || "Competitive"}</span>
               </div>
-              <div className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-                <Briefcase size={16} className="text-slate-400" /> Full-time
+              <div className="flex items-center gap-2 min-w-0">
+                <Briefcase size={16} className="text-slate-400 shrink-0" /> 
+                <span className="truncate">Full-time</span>
               </div>
-              <div className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-                <Calendar size={16} className="text-slate-400" /> {job.experience_required || "Mid Level"}
+              <div className="flex items-center gap-2 min-w-0">
+                <Calendar size={16} className="text-slate-400 shrink-0" /> 
+                <span className="truncate">{job.experience_required || "Mid Level"}</span>
               </div>
             </div>
           </div>
@@ -344,6 +362,57 @@ export default function JobDetailsClient({
           </div>
 
         </div>
+      </div>
+
+      {/* ══════ MOBILE STICKY BOTTOM ACTION BAR (screens < lg) ══════ */}
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-2.5 shadow-[0_-4px_24px_rgba(0,0,0,0.08)] flex items-center gap-2.5 pb-safe">
+        <button 
+          onClick={handleSave}
+          disabled={saving}
+          className={`w-11 h-11 rounded-2xl shrink-0 border flex items-center justify-center transition-all ${
+            isSaved 
+              ? "bg-rose-50 border-rose-200 text-rose-500" 
+              : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
+          }`}
+          title={isSaved ? "Saved" : "Save Job"}
+          aria-label="Save job"
+        >
+          <Heart size={18} fill={isSaved ? "currentColor" : "none"} />
+        </button>
+
+        <button
+          onClick={() => {
+            if (typeof window !== "undefined") {
+              window.dispatchEvent(
+                new CustomEvent("open-truepilot", {
+                  detail: {
+                    job,
+                    action: "evaluate_fit",
+                  },
+                })
+              );
+            }
+          }}
+          className="h-11 px-3.5 rounded-2xl bg-slate-950 text-[#00E599] font-bold text-xs border border-slate-800 flex items-center gap-1.5 shrink-0"
+          title="Ask TruePilot AI"
+          aria-label="Ask TruePilot AI"
+        >
+          <Sparkles size={14} className="text-[#00E599]" />
+          <span>Ask AI</span>
+        </button>
+
+        <button
+          onClick={handleApply}
+          disabled={applying || applied}
+          className={`flex-1 h-11 rounded-2xl font-black text-xs sm:text-sm tracking-wide transition-all shadow-sm flex items-center justify-center gap-1.5 ${
+            applied 
+              ? "bg-slate-100 text-slate-400 cursor-default" 
+              : "bg-[#00E599] hover:bg-[#00d68f] text-slate-950 shadow-emerald-500/20 active:scale-98"
+          }`}
+        >
+          {applied && <CheckCircle2 size={16} />}
+          <span>{applied ? "APPLIED" : applying ? "APPLYING..." : "APPLY NOW"}</span>
+        </button>
       </div>
     </div>
   );

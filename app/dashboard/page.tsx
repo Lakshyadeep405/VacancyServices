@@ -71,45 +71,45 @@ export default async function CandidateDashboard() {
   };
 
   return (
-    <div className="bg-light min-h-screen py-10 px-4">
-      <div className="max-w-6xl mx-auto space-y-8">
+    <div className="bg-light min-h-screen py-4 sm:py-8 px-3.5 sm:px-6">
+      <div className="max-w-6xl mx-auto space-y-6 sm:space-y-8">
         
         {/* Welcome Block */}
-        <div className="bg-navy rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden relative">
+        <div className="bg-navy rounded-2xl sm:rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden relative">
           <div className="absolute top-0 right-0 p-8 opacity-10 pointer-events-none">
              <svg className="w-48 h-48 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
           </div>
-          <div className="p-8 md:p-10 relative z-10">
-            <h1 className="text-3xl font-extrabold text-white tracking-tight mb-2">Welcome back,</h1>
-            <p className="text-slate-300 text-lg mb-8 font-medium">{user.email}</p>
+          <div className="p-5 sm:p-8 md:p-10 relative z-10">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight mb-1 sm:mb-2">Welcome back,</h1>
+            <p className="text-slate-300 text-sm sm:text-lg mb-6 sm:mb-8 font-medium break-all">{user.email}</p>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-2xl">
-              <div className="bg-white/5 backdrop-blur-md rounded-xl p-5 border border-white/10 flex items-center gap-4 transition-all hover:bg-white/10">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 max-w-2xl">
+              <div className="bg-white/5 backdrop-blur-md rounded-xl p-4 sm:p-5 border border-white/10 flex items-center gap-3 sm:gap-4 transition-all hover:bg-white/10">
                  <div>
-                   <p className="text-xs text-electric font-bold uppercase tracking-widest mb-1">Resume Status</p>
+                   <p className="text-[10px] sm:text-xs text-electric font-bold uppercase tracking-widest mb-0.5 sm:mb-1">Resume Status</p>
                    {candidate.resume_url ? (
-                     <p className="text-white font-semibold flex items-center gap-2">
-                       <span className="text-green-400 text-xl leading-none">✓</span> Uploaded and Parsed
+                     <p className="text-white font-semibold text-xs sm:text-base flex items-center gap-1.5 sm:gap-2">
+                       <span className="text-green-400 text-lg leading-none">✓</span> Uploaded and Parsed
                      </p>
                    ) : (
-                     <p className="text-yellow-300 font-semibold text-sm">Missing Resume</p>
+                     <p className="text-yellow-300 font-semibold text-xs sm:text-sm">Missing Resume</p>
                    )}
                  </div>
               </div>
               
-              <div className="bg-white/5 backdrop-blur-md rounded-xl p-5 border border-white/10 flex items-center gap-4 transition-all hover:bg-white/10">
+              <div className="bg-white/5 backdrop-blur-md rounded-xl p-4 sm:p-5 border border-white/10 flex items-center gap-3 sm:gap-4 transition-all hover:bg-white/10">
                  <div>
-                   <p className="text-xs text-electric font-bold uppercase tracking-widest mb-1">Total Applications</p>
-                   <p className="text-white font-extrabold text-2xl">{applications?.length || 0}</p>
+                   <p className="text-[10px] sm:text-xs text-electric font-bold uppercase tracking-widest mb-0.5 sm:mb-1">Total Applications</p>
+                   <p className="text-white font-extrabold text-xl sm:text-2xl">{applications?.length || 0}</p>
                  </div>
               </div>
             </div>
 
-            <div className="mt-8 flex flex-wrap gap-4">
-               <Link href="/jobs" className="bg-electric hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-bold transition-all shadow-sm">
+            <div className="mt-6 sm:mt-8 flex flex-col sm:flex-row gap-3 sm:gap-4">
+               <Link href="/jobs" className="bg-electric hover:bg-blue-700 text-white px-6 py-3 rounded-xl font-bold transition-all shadow-xs text-center text-sm sm:text-base">
                  Browse Jobs
                </Link>
-               <Link href="/onboarding" className="bg-white/10 hover:bg-white/20 text-white px-6 py-3 rounded-lg font-bold transition-all border border-white/10">
+               <Link href="/onboarding" className="bg-white/10 hover:bg-white/20 text-white px-6 py-3 rounded-xl font-bold transition-all border border-white/10 text-center text-sm sm:text-base">
                  Update Profile
                </Link>
             </div>
@@ -121,26 +121,26 @@ export default async function CandidateDashboard() {
         )}
 
         {/* Daily Job Pulse Notification */}
-        <div className="bg-white border-l-4 border-electric p-4 lg:p-6 rounded-xl shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="w-10 h-10 lg:w-12 lg:h-12 bg-electric/10 rounded-full flex-shrink-0 flex items-center justify-center text-electric">
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <div className="bg-white border-l-4 border-electric p-4 lg:p-6 rounded-2xl shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3 sm:gap-4">
+            <div className="w-10 h-10 lg:w-12 lg:h-12 bg-electric/10 rounded-xl flex-shrink-0 flex items-center justify-center text-electric">
+              <svg className="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M13 10V3L4 14h7v7l9-11h-7z" />
               </svg>
             </div>
             <div>
               <h3 className="text-navy font-black tracking-tight text-sm lg:text-base">Daily Job Pulse</h3>
-              <p className="text-slate-500 text-[11px] lg:text-sm font-semibold">
+              <p className="text-slate-500 text-xs lg:text-sm font-semibold">
                 Our AI adds <span className="text-electric">5,000+ new jobs</span> every morning!
               </p>
             </div>
           </div>
-          <Link href="/jobs" className="w-full sm:w-auto text-center text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-electric transition-colors bg-slate-50 sm:bg-transparent py-2 rounded-lg sm:py-0">
+          <Link href="/jobs" className="w-full sm:w-auto text-center text-xs font-black uppercase tracking-widest text-electric hover:text-blue-700 transition-colors bg-blue-50 sm:bg-transparent py-2 rounded-xl sm:py-0">
             See New Jobs →
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 items-start">
           
           {/* Applications list (Left) */}
           <div className="lg:col-span-1 space-y-6">

@@ -67,13 +67,13 @@ export default async function SavedJobsPage() {
   });
 
   return (
-    <div className="pt-20">
-      <div className="bg-navy py-12 px-6">
+    <div>
+      <div className="bg-navy py-8 sm:py-12 px-4 sm:px-6">
         <div className="max-w-7xl mx-auto text-center">
-          <h1 className="text-3xl md:text-5xl font-black text-white tracking-tight">
+          <h1 className="text-2xl sm:text-4xl md:text-5xl font-black text-white tracking-tight">
             Saved <span className="text-electric">Jobs</span>
           </h1>
-          <p className="mt-4 text-slate-300 text-sm font-medium">
+          <p className="mt-2 sm:mt-4 text-slate-300 text-xs sm:text-sm font-medium">
             Review and apply to the opportunities you've bookmarked.
           </p>
         </div>

@@ -88,25 +88,25 @@ export default function JobsClient({
   const [activeTab, setActiveTab] = useState<"browse" | "live">("browse");
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-20 px-6 lg:px-12 pt-6">
+    <div className="min-h-screen bg-[#F8FAFC] pb-24 lg:pb-20 px-4 sm:px-6 lg:px-12 pt-4 sm:pt-6">
       
       {/* ══════ TOP HEADER ══════ */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between border-b border-slate-200 pb-3 mb-5 gap-6">
-        <div className="flex items-center gap-4 lg:gap-8 overflow-x-auto no-scrollbar">
-          <h1 className="text-2xl lg:text-3xl font-black tracking-tight text-slate-900 -mb-1">JOBS</h1>
-          <div className="flex items-center gap-4 lg:gap-6 text-[11px] lg:text-[13px] font-bold text-slate-500 pb-1 whitespace-nowrap">
+      <div className="flex flex-col md:flex-row md:items-end justify-between border-b border-slate-200 pb-3 mb-4 sm:mb-5 gap-3 sm:gap-6">
+        <div className="flex items-center gap-3 sm:gap-6 lg:gap-8 overflow-x-auto no-scrollbar">
+          <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-900 -mb-1">JOBS</h1>
+          <div className="flex items-center gap-3 sm:gap-4 lg:gap-6 text-[11px] sm:text-xs lg:text-[13px] font-bold text-slate-500 pb-1 whitespace-nowrap">
             <button 
               onClick={() => setActiveTab("browse")} 
-              className={`${activeTab === "browse" ? "text-slate-900 border-b-[3px] border-slate-900" : "hover:text-slate-800"} pb-2 transition-colors`}
+              className={`${activeTab === "browse" ? "text-slate-900 border-b-[3px] border-slate-900 font-extrabold" : "hover:text-slate-800"} pb-2 transition-colors`}
             >
               Browse Jobs
             </button>
             <button 
               onClick={() => setActiveTab("live")} 
-              className={`${activeTab === "live" ? "text-slate-900 border-b-[3px] border-slate-900" : "hover:text-slate-800"} pb-2 transition-colors flex items-center gap-1.5`}
+              className={`${activeTab === "live" ? "text-slate-900 border-b-[3px] border-slate-900 font-extrabold" : "hover:text-slate-800"} pb-2 transition-colors flex items-center gap-1.5`}
             >
               <span className="w-2 h-2 rounded-full bg-[#00E599] animate-pulse" />
-              🔍 Live Scraper
+              <span>🔍 Live Scraper</span>
             </button>
           </div>
         </div>
@@ -119,25 +119,25 @@ export default function JobsClient({
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
             <input 
               type="text" 
-              placeholder="Search jobs..." 
+              placeholder="Search jobs, skills, companies..." 
               value={search}
               onChange={e => setSearch(e.target.value)}
-              className="w-full bg-white border focus:border-electric border-slate-200 rounded-full pl-10 pr-4 py-2 text-sm font-medium placeholder:text-slate-400 focus:outline-none transition-all shadow-sm"
+              className="w-full bg-white border focus:border-electric border-slate-200 rounded-full pl-10 pr-4 py-2 text-xs sm:text-sm font-medium placeholder:text-slate-400 focus:outline-none transition-all shadow-xs"
             />
           </form>
         </div>
       </div>
 
       {/* ══════ FILTER ROW ══════ */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between my-6 gap-4">
-        <div className="flex flex-wrap items-center gap-2 lg:gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between my-4 sm:my-6 gap-3">
+        <div className="grid grid-cols-3 gap-1.5 sm:gap-3 w-full sm:flex sm:flex-wrap sm:w-auto">
           <select 
             value={currentCity}
             onChange={(e) => handleFilterChange("city", e.target.value)}
-            className="bg-white hover:bg-slate-50 text-slate-700 shadow-sm border border-slate-200 rounded-full px-4 py-1.5 lg:py-2 flex items-center gap-2 transition-all appearance-none outline-none focus:border-electric cursor-pointer text-[12px] lg:text-[13px] font-bold min-w-[120px]"
-            style={{ paddingRight: '2.5rem', backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 0.8rem center', backgroundSize: '1.2em' }}
+            className="w-full sm:w-auto bg-white hover:bg-slate-50 text-slate-700 shadow-xs border border-slate-200 rounded-full px-2.5 sm:px-4 py-2 sm:py-2 text-[11px] sm:text-[13px] font-bold outline-none focus:border-electric cursor-pointer truncate appearance-none min-w-0"
+            style={{ paddingRight: '1.8rem', backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 0.6rem center', backgroundSize: '1.1em' }}
           >
-            <option value="">All Locations</option>
+            <option value="">Locations</option>
             <option value="Remote">Remote</option>
             <option value="Bangalore">Bangalore</option>
             <option value="Mumbai">Mumbai</option>
@@ -147,30 +147,26 @@ export default function JobsClient({
           <select 
             value={currentCategory}
             onChange={(e) => handleFilterChange("category", e.target.value)}
-            className="bg-white hover:bg-slate-50 text-slate-700 shadow-sm border border-slate-200 rounded-full px-4 py-1.5 lg:py-2 flex items-center gap-2 transition-all appearance-none outline-none focus:border-electric cursor-pointer text-[12px] lg:text-[13px] font-bold min-w-[120px]"
-            style={{ paddingRight: '2.5rem', backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 0.8rem center', backgroundSize: '1.2em' }}
+            className="w-full sm:w-auto bg-white hover:bg-slate-50 text-slate-700 shadow-xs border border-slate-200 rounded-full px-2.5 sm:px-4 py-2 sm:py-2 text-[11px] sm:text-[13px] font-bold outline-none focus:border-electric cursor-pointer truncate appearance-none min-w-0"
+            style={{ paddingRight: '1.8rem', backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 0.6rem center', backgroundSize: '1.1em' }}
           >
-            <option value="">All Roles</option>
+            <option value="">Roles</option>
             <option value="Engineering">Engineering</option>
             <option value="Data">Data & AI</option>
             <option value="Product">Product</option>
           </select>
 
-          <div className="h-6 w-[1px] bg-slate-200 mx-1 hidden lg:block" />
-
           <select 
             value={sortBy}
             onChange={(e) => handleSortChange(e.target.value)}
-            className="bg-white hover:bg-slate-50 text-slate-700 shadow-sm border border-slate-200 rounded-full px-4 py-1.5 lg:py-2 flex items-center gap-2 transition-all appearance-none outline-none focus:border-electric cursor-pointer text-[12px] lg:text-[13px] font-bold min-w-[120px]"
-            style={{ paddingRight: '2.5rem', backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 0.8rem center', backgroundSize: '1.2em' }}
+            className="w-full sm:w-auto bg-white hover:bg-slate-50 text-slate-700 shadow-xs border border-slate-200 rounded-full px-2.5 sm:px-4 py-2 sm:py-2 text-[11px] sm:text-[13px] font-bold outline-none focus:border-electric cursor-pointer truncate appearance-none min-w-0"
+            style={{ paddingRight: '1.8rem', backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 0.6rem center', backgroundSize: '1.1em' }}
           >
-            <option value="newest">Newest First</option>
-            <option value="oldest">Oldest First</option>
+            <option value="newest">Newest</option>
+            <option value="oldest">Oldest</option>
             <option value="match">Best Match</option>
           </select>
         </div>
-        
-
       </div>
 
       {analyzing && (
@@ -210,16 +206,17 @@ export default function JobsClient({
 
       {/* ══════ PAGINATION ══════ */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-4 mt-12">
+        <div className="flex items-center justify-center gap-2 sm:gap-4 mt-8 sm:mt-12 flex-wrap">
           <button 
             onClick={() => handlePageChange(currentPage - 1)}
             disabled={currentPage === 1}
-            className="p-2 rounded-full border border-slate-200 bg-white disabled:opacity-30 hover:bg-slate-50 transition-all text-slate-600"
+            className="p-1.5 sm:p-2 rounded-full border border-slate-200 bg-white disabled:opacity-30 hover:bg-slate-50 transition-all text-slate-600"
+            aria-label="Previous page"
           >
-            <ChevronLeft size={20} />
+            <ChevronLeft size={18} />
           </button>
           
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             {[...Array(Math.min(5, totalPages))].map((_, i) => {
               // Simple pagination logic to show current page and neighbors
               let pageNum = currentPage;
@@ -233,9 +230,9 @@ export default function JobsClient({
                 <button
                   key={pageNum}
                   onClick={() => handlePageChange(pageNum)}
-                  className={`w-10 h-10 rounded-full font-bold text-sm transition-all ${
+                  className={`w-8 h-8 sm:w-10 sm:h-10 rounded-full font-bold text-xs sm:text-sm transition-all ${
                     currentPage === pageNum 
-                    ? "bg-navy text-white shadow-md scale-110" 
+                    ? "bg-navy text-white shadow-md scale-105" 
                     : "bg-white text-slate-600 border border-slate-200 hover:border-slate-300"
                   }`}
                 >
@@ -248,9 +245,10 @@ export default function JobsClient({
           <button 
             onClick={() => handlePageChange(currentPage + 1)}
             disabled={currentPage === totalPages}
-            className="p-2 rounded-full border border-slate-200 bg-white disabled:opacity-30 hover:bg-slate-50 transition-all text-slate-600"
+            className="p-1.5 sm:p-2 rounded-full border border-slate-200 bg-white disabled:opacity-30 hover:bg-slate-50 transition-all text-slate-600"
+            aria-label="Next page"
           >
-            <ChevronRight size={20} />
+            <ChevronRight size={18} />
           </button>
         </div>
       )}

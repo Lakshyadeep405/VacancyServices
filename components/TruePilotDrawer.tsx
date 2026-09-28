@@ -199,18 +199,18 @@ export default function TruePilotDrawer() {
     <>
       {/* Floating Launcher Button */}
       {!isOpen && (
-        <div className="fixed bottom-6 right-6 z-50">
+        <div className="fixed bottom-20 right-4 sm:bottom-6 sm:right-6 z-40">
           <button
             onClick={() => setIsOpen(true)}
-            className="flex items-center gap-3 px-5 py-3.5 bg-gradient-to-r from-slate-950 via-slate-900 to-indigo-950 hover:from-black hover:to-indigo-900 text-white rounded-full shadow-[0_8px_30px_rgba(0,229,153,0.25)] border border-emerald-500/30 hover:border-emerald-400 transition-all duration-300 transform hover:scale-105 group active:scale-95"
+            className="flex items-center gap-2.5 sm:gap-3 px-3.5 sm:px-5 py-2.5 sm:py-3.5 bg-gradient-to-r from-slate-950 via-slate-900 to-indigo-950 hover:from-black hover:to-indigo-900 text-white rounded-full shadow-[0_8px_30px_rgba(0,229,153,0.25)] border border-emerald-500/30 hover:border-emerald-400 transition-all duration-300 transform hover:scale-105 group active:scale-95"
             aria-label="Open TruePilot AI Career Copilot"
           >
             <div className="relative">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-[#00E599] to-emerald-400 flex items-center justify-center text-slate-950 font-black shadow-md">
-                <Sparkles size={16} className="text-slate-950 animate-pulse" />
+              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gradient-to-tr from-[#00E599] to-emerald-400 flex items-center justify-center text-slate-950 font-black shadow-md">
+                <Sparkles size={15} className="text-slate-950 animate-pulse" />
               </div>
-              <span className="absolute -top-1 -right-1 w-3 h-3 bg-emerald-400 rounded-full border-2 border-slate-950 animate-ping" />
-              <span className="absolute -top-1 -right-1 w-3 h-3 bg-emerald-400 rounded-full border-2 border-slate-950" />
+              <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-emerald-400 rounded-full border-2 border-slate-950 animate-ping" />
+              <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-emerald-400 rounded-full border-2 border-slate-950" />
             </div>
             <div className="text-left hidden sm:block">
               <div className="text-xs font-black tracking-wider uppercase flex items-center gap-1.5 text-white">
@@ -225,10 +225,10 @@ export default function TruePilotDrawer() {
       {/* Slide-out TruePilot Drawer */}
       {isOpen && (
         <div 
-          className={`fixed bottom-0 right-0 sm:bottom-6 sm:right-6 z-50 flex flex-col bg-white/95 backdrop-blur-xl border border-slate-200/90 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.3)] sm:rounded-3xl transition-all duration-300 overflow-hidden ${
+          className={`fixed bottom-0 right-0 sm:bottom-6 sm:right-6 z-50 flex flex-col bg-white/95 backdrop-blur-xl border border-slate-200/90 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.3)] rounded-t-3xl sm:rounded-3xl transition-all duration-300 overflow-hidden ${
             isExpanded 
-              ? "w-full sm:w-[680px] h-[92vh] sm:h-[85vh]" 
-              : "w-full sm:w-[440px] h-[90vh] sm:h-[680px]"
+              ? "w-full sm:w-[680px] h-[100dvh] sm:h-[85vh]" 
+              : "w-full sm:w-[440px] h-[88dvh] sm:h-[680px]"
           }`}
         >
           {/* Top Header */}
