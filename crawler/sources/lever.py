@@ -1,4 +1,7 @@
-import requests
+try:
+    from curl_cffi import requests
+except ImportError:
+    import requests
 
 INDIAN_STARTUPS_LEVER = [
     "spotify", "meesho", "cred", "postman", "groww", "razorpay", 

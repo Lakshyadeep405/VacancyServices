@@ -114,6 +114,7 @@ export async function POST(req: Request) {
     if (!sanitizedJobData.job_type) {
       if (sanitizedJobData.employment_type === 'Internship' || sanitizedJobData.title?.toLowerCase().includes('intern')) {
         sanitizedJobData.job_type = 'internship';
+        sanitizedJobData.employment_type = 'Internship';
       } else {
         sanitizedJobData.job_type = 'job';
       }

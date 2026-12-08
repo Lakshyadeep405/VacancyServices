@@ -1,4 +1,7 @@
-import requests
+try:
+    from curl_cffi import requests
+except ImportError:
+    import requests
 from bs4 import BeautifulSoup
 
 INDIAN_STARTUPS_ASHBY = [

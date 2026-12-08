@@ -32,6 +32,11 @@ const nextConfig = {
         destination: "/refund-policy",
         permanent: true,
       },
+      {
+        source: "/pricing",
+        destination: "/jobs",
+        permanent: true,
+      },
     ];
   },
 
@@ -73,7 +78,9 @@ const nextConfig = {
               "connect-src 'self' https://*.supabase.co https://*.supabase.in https://o*.ingest.sentry.io https://secure.payu.in https://test.payu.in wss://*.supabase.co",
               // Forms: only submit to self and PayU
               "form-action 'self' https://secure.payu.in https://test.payu.in",
-              // Frames: deny all (no iframes needed)
+              // Allow embedding own generated PDFs in preview frames
+              "frame-src 'self'",
+              // Frames: deny external embedding
               "frame-ancestors 'none'",
               // Prevent mixed content
               "upgrade-insecure-requests",

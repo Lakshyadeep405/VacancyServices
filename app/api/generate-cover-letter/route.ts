@@ -14,8 +14,52 @@ import {
   buildReviserPrompt,
   parseReviewerResponse,
 } from "@/lib/cover-letter";
+import { findLocalJobById, getPersonalProfile, isPersonalMode } from "@/lib/personal-store";
 
 export async function POST(req: Request) {
+  if (isPersonalMode()) {
+    try {
+      const { jobId, tailoringHints = [], redFlags = [] } = await req.json();
+      const profile = getPersonalProfile();
+      const job = findLocalJobById(jobId);
+      if (!job) return Response.json({ error: "Job not found" }, { status: 404 });
+      const resumeCtx = profile.resume_text || `${profile.headline}\n${profile.summary}\nSkills: ${profile.skills.join(", ")}`;
+      const candidateName = profile.name || "Candidate";
+      const drafterPrompt = buildDrafterPrompt(
+        candidateName,
+        resumeCtx,
+        job.title,
+        job.company,
+        job.description || "",
+        tailoringHints.length ? tailoringHints : [`Highlight alignment with ${job.title}`]
+      );
+      const draftText = await safeGenerateContent(drafterPrompt);
+      if (!draftText) return Response.json({ error: "AI generation failed" }, { status: 500 });
+      const reviewRaw = await safeGenerateContent(buildReviewerPrompt(draftText, job.title, job.company, redFlags));
+      const review = reviewRaw ? parseReviewerResponse(reviewRaw) : null;
+      let finalText = draftText;
+      if (review?.revisions?.length) {
+        const revised = await safeGenerateContent(buildReviserPrompt(draftText, review.overall_feedback || "", review.revisions));
+        if (revised) finalText = revised;
+      }
+      return Response.json({
+        success: true,
+        data: {
+          draft_text: draftText,
+          reviewer_feedback: review?.overall_feedback || "Reviewed cleanly.",
+          reviewer_score: review?.score || null,
+          revisions: review?.revisions || [],
+          final_text: finalText,
+          candidate_name: candidateName,
+          job_title: job.title,
+          company: job.company,
+        },
+      });
+    } catch (err: any) {
+      return Response.json({ error: err.message || "Cover letter failed" }, { status: 500 });
+    }
+  }
+
   const cookieStore = cookies();
   const supabaseAuth = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

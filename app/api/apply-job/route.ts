@@ -4,8 +4,38 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
 import { PLAN_LIMITS, type PlanType } from "@/lib/plans";
+import {
+  findLocalJobById,
+  isPersonalMode,
+  upsertLocalApplication,
+} from "@/lib/personal-store";
 
 export async function POST(req: Request) {
+  if (isPersonalMode()) {
+    try {
+      const { jobId } = await req.json();
+      if (!jobId || typeof jobId !== "string") {
+        return NextResponse.json({ error: "Invalid Job ID" }, { status: 400 });
+      }
+      const localJob = findLocalJobById(jobId);
+      if (localJob) {
+        upsertLocalApplication({
+          job_id: localJob.id,
+          job_title: localJob.title,
+          company: localJob.company,
+          city: localJob.city,
+          apply_url: localJob.apply_url,
+          source: localJob.source,
+          stage: "applied",
+          status: "applied",
+        });
+        return NextResponse.json({ success: true, apply_url: localJob.apply_url });
+      }
+    } catch (err: any) {
+      return NextResponse.json({ error: err.message || "Apply failed" }, { status: 500 });
+    }
+  }
+
   const cookieStore = cookies();
 
   // Anon client — only used to verify the user's session safely
@@ -74,7 +104,7 @@ export async function POST(req: Request) {
 
     if (count !== null && count !== undefined && count >= limit) {
       return NextResponse.json({ 
-        error: `Daily application limit reached (${limit}/day). Upgrade to Pro or Premium to apply to more jobs today!`,
+        error: `Daily application limit reached (${limit}/day). Please return tomorrow to submit more applications.`,
         limitReached: true,
         limit
       }, { status: 403 });

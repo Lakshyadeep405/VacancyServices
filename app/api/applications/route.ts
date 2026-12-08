@@ -7,6 +7,12 @@ import { createClient } from "@supabase/supabase-js";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import type { ApplicationStage } from "@/lib/types";
+import {
+  findLocalJobById,
+  getLocalApplications,
+  isPersonalMode,
+  upsertLocalApplication,
+} from "@/lib/personal-store";
 
 const VALID_STAGES: ApplicationStage[] = [
   "saved",
@@ -50,6 +56,21 @@ async function getUser(cookieStore: ReturnType<typeof cookies>) {
 
 // GET — list all tracker applications for this candidate
 export async function GET(req: Request) {
+  if (isPersonalMode()) {
+    const apps = getLocalApplications().map((a) => ({
+      ...a,
+      candidate_id: "personal-user",
+      jobs: findLocalJobById(a.job_id) || {
+        id: a.job_id,
+        title: a.job_title,
+        company: a.company,
+        city: a.city,
+        category: "Other",
+      },
+    }));
+    return Response.json({ success: true, applications: apps });
+  }
+
   const cookieStore = cookies();
   const { data: { user } } = await getUser(cookieStore);
   if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
@@ -93,6 +114,32 @@ export async function GET(req: Request) {
 
 // POST — save a job to tracker / create application entry
 export async function POST(req: Request) {
+  if (isPersonalMode()) {
+    try {
+      const body = await req.json();
+      if (body.action === "sweep_stale") {
+        return Response.json({ success: true, swept_count: 0, applications: [] });
+      }
+      const { jobId, stage = "saved", coverLetterText } = body;
+      if (!jobId) return Response.json({ error: "jobId required" }, { status: 400 });
+      const job = findLocalJobById(jobId);
+      const saved = upsertLocalApplication({
+        job_id: jobId,
+        job_title: job?.title || "",
+        company: job?.company || "",
+        city: job?.city || "",
+        apply_url: job?.apply_url || "",
+        source: job?.source || "crawled",
+        stage,
+        status: stage === "applied" ? "applied" : stage,
+        cover_letter_text: coverLetterText || "",
+      });
+      return Response.json({ success: true, application: saved });
+    } catch (err: any) {
+      return Response.json({ error: err.message }, { status: 500 });
+    }
+  }
+
   const cookieStore = cookies();
   const { data: { user } } = await getUser(cookieStore);
   if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
@@ -183,6 +230,25 @@ export async function POST(req: Request) {
 
 // PATCH — update stage, notes, cover letter text, outcome
 export async function PATCH(req: Request) {
+  if (isPersonalMode()) {
+    try {
+      const { applicationId, stage, notes, coverLetterText, interviewNotes, outcome } = await req.json();
+      if (!applicationId) return Response.json({ error: "applicationId required" }, { status: 400 });
+      const updated = upsertLocalApplication({
+        id: applicationId,
+        ...(stage !== undefined ? { stage } : {}),
+        ...(stage === "applied" ? { status: "applied" } : {}),
+        ...(notes !== undefined ? { notes } : {}),
+        ...(coverLetterText !== undefined ? { cover_letter_text: coverLetterText } : {}),
+        ...(interviewNotes !== undefined ? { interview_notes: interviewNotes } : {}),
+        ...(outcome !== undefined ? { outcome } : {}),
+      });
+      return Response.json({ success: true, application: updated });
+    } catch (err: any) {
+      return Response.json({ error: err.message }, { status: 500 });
+    }
+  }
+
   const cookieStore = cookies();
   const { data: { user } } = await getUser(cookieStore);
   if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });

@@ -5,6 +5,7 @@ import os
 from playwright.async_api import async_playwright
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 from detail_fetcher import enrich_jobs_with_details
+from job_filter import is_bpo_or_calling_or_chat_job
 
 INTERNSHALA_INTERNSHIP_URLS = [
     # Tech Internships
@@ -109,7 +110,7 @@ async def scrape_internshala_page(page, url: str, seen_urls: set) -> list[dict]:
 
                 // Company
                 const company =
-                    card.querySelector('.company-name a, .company_name a, .company a, [class*="company"]');
+                    card.querySelector('.company-name a, .company-name, .company_name a, .company_name, .company a, .heading_6 a');
 
                 // Location
                 const location =
@@ -121,9 +122,9 @@ async def scrape_internshala_page(page, url: str, seen_urls: set) -> list[dict]:
                     card.querySelector('a[href*="/internship/detail/"], a[href*="/job/detail/"], a.view_detail_button');
 
                 return {
-                    title: title ? title.textContent.trim() : null,
-                    company: company ? company.textContent.trim() : null,
-                    city: location ? location.textContent.trim() : 'India',
+                    title: title ? title.textContent.replace(/\\s+/g, ' ').trim() : null,
+                    company: company ? company.textContent.replace(/\\s+/g, ' ').trim() : null,
+                    city: location ? location.textContent.replace(/\\s+/g, ' ').trim() : 'India',
                     href: link ? link.getAttribute('href') : null,
                 };
             });
@@ -131,6 +132,10 @@ async def scrape_internshala_page(page, url: str, seen_urls: set) -> list[dict]:
 
         for item in data:
             if not item.get('title') or not item.get('href'):
+                continue
+            # Filter out BPO, Calling, and Chat Process roles early
+            is_excluded, reason = is_bpo_or_calling_or_chat_job({"title": item.get('title')})
+            if is_excluded:
                 continue
             href = item['href']
             apply_url = f"https://internshala.com{href}" if href.startswith('/') else href
@@ -154,7 +159,7 @@ async def scrape_internshala_page(page, url: str, seen_urls: set) -> list[dict]:
         print(f"  Failed {url.split('/')[-1]}: {e}")
     return jobs
 
-async def fetch_internshala_jobs(limit: int = 800, location: str = None, job_type: str = "all") -> list[dict]:
+async def fetch_internshala_jobs(limit: int = 800, location: str = None, job_type: str = "all", enrich: bool = False) -> list[dict]:
     all_jobs = []
     seen_urls = set()
 
@@ -203,8 +208,9 @@ async def fetch_internshala_jobs(limit: int = 800, location: str = None, job_typ
     if len(all_jobs) > limit:
         all_jobs = all_jobs[:limit]
 
-    # ── Enrich with full details from individual job pages ──────
-    print(f"  Enriching {len(all_jobs)} jobs with detail pages...")
-    all_jobs = await enrich_jobs_with_details(all_jobs, source="internshala")
+    # Enrich with full details if explicitly requested
+    if enrich and all_jobs:
+        print(f"  Enriching {len(all_jobs)} jobs with detail pages...")
+        all_jobs = await enrich_jobs_with_details(all_jobs, source="internshala")
     print(f"  Internshala total: {len(all_jobs)} jobs")
     return all_jobs

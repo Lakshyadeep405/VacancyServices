@@ -50,7 +50,7 @@ export async function checkAndIncrementAIUsage(
       used: rpcCount,
       limit,
       remaining: Math.max(0, limit - rpcCount),
-      resetInfo: allowed ? "Resets at midnight IST" : "Daily AI quota exceeded. Resets at midnight IST.",
+      resetInfo: allowed ? "Resets at midnight IST" : "Daily AI quota exceeded. Resets at midnight IST. Please contact support or submit our feedback form for guidance.",
     };
   }
 
@@ -74,7 +74,7 @@ export async function checkAndIncrementAIUsage(
       used: currentCount,
       limit,
       remaining: 0,
-      resetInfo: "Daily AI quota exceeded. Resets at midnight IST. Upgrade for higher limits.",
+      resetInfo: "Daily AI quota exceeded. Resets at midnight IST. Please contact support or submit our feedback form for guidance.",
     };
   }
 

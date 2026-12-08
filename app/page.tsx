@@ -70,7 +70,7 @@ export default async function Home() {
 
           <div className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 text-[11px] sm:text-xs font-bold mb-6 text-center max-w-[92vw] sm:max-w-none">
             <span>🎉</span>
-            <span>Special Launch Offer: 100% Free For Next 10 Days!</span>
+            <span>Special Launch: 100% Free Platform Access!</span>
           </div>
 
           <p className="text-base sm:text-lg md:text-xl text-slate-600 mb-8 sm:mb-10 max-w-2xl font-medium leading-relaxed px-2 sm:px-0">
@@ -78,7 +78,28 @@ export default async function Home() {
           </p>
 
           <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4 w-full sm:w-auto px-3 sm:px-0">
-            {isLoggedIn ? (
+            {process.env.PERSONAL_MODE !== "false" ? (
+              <>
+                <Link 
+                  href="/autopilot" 
+                  className="px-8 py-3.5 sm:py-4 bg-[#00E599] text-slate-900 rounded-xl font-black text-base sm:text-lg hover:bg-[#00d18b] transition-all shadow-md transform hover:-translate-y-0.5 w-full sm:w-auto flex items-center justify-center gap-2"
+                >
+                  <span>⚡ Open Personal Autopilot</span>
+                </Link>
+                <Link 
+                  href="/jobs" 
+                  className="px-8 py-3.5 sm:py-4 bg-electric text-white rounded-xl font-bold text-base sm:text-lg hover:bg-blue-700 transition-all shadow-md transform hover:-translate-y-0.5 w-full sm:w-auto flex items-center justify-center gap-2"
+                >
+                  <span>💼 Browse Bhopal Jobs</span>
+                </Link>
+                <Link 
+                  href="/tracker" 
+                  className="px-6 py-3.5 sm:py-4 bg-white text-slate-700 rounded-xl font-semibold text-base sm:text-lg border border-slate-200 hover:border-slate-300 hover:bg-slate-50 transition-all shadow-xs w-full sm:w-auto text-center"
+                >
+                  Tracker
+                </Link>
+              </>
+            ) : isLoggedIn ? (
               <>
                 <Link 
                   href="/jobs" 
@@ -118,7 +139,7 @@ export default async function Home() {
                   className="px-6 py-3.5 sm:py-4 bg-white text-emerald-700 rounded-xl font-bold text-base sm:text-lg border border-emerald-200 hover:border-emerald-300 hover:bg-emerald-50 transition-all shadow-xs w-full sm:w-auto text-center flex items-center justify-center gap-2"
                 >
                   <span>Free Sign Up</span>
-                  <span className="text-[10px] bg-emerald-500 text-white font-extrabold px-1.5 py-0.5 rounded-full uppercase">10d Pass</span>
+                  <span className="text-[10px] bg-emerald-500 text-white font-extrabold px-1.5 py-0.5 rounded-full uppercase">100% Free</span>
                 </Link>
               </>
             )}

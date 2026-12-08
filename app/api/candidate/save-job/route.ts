@@ -1,11 +1,21 @@
 import { NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { isPersonalMode, toggleSavedJobLocal } from "@/lib/personal-store";
 
 const saveRateLimit = new Map<string, number>();
 
 export async function POST(req: Request) {
   try {
+    if (isPersonalMode()) {
+      const { jobId, action } = await req.json();
+      if (!jobId || !action) {
+        return NextResponse.json({ error: "Job ID and action are required" }, { status: 400 });
+      }
+      toggleSavedJobLocal(jobId, action === "unsave" ? "unsave" : "save");
+      return NextResponse.json({ success: true, action });
+    }
+
     const cookieStore = cookies();
     const supabase = createServerClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,

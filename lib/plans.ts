@@ -19,7 +19,7 @@ export const CANDIDATE_PLANS: Record<string, PlanConfig> = {
     name: "Free",
     pricePaise: 0,
     monthsValid: 0,
-    dailyApplications: 5,
+    dailyApplications: 500,
     dailyAiCalls: 10,
   },
   pro: {

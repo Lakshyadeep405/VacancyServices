@@ -2,10 +2,40 @@ import { cookies } from "next/headers";
 import { createServerComponentClient } from "@/lib/supabase";
 import { redirect } from "next/navigation";
 import TrackerClient from "./TrackerClient";
+import { findLocalJobById, getLocalApplications, isPersonalMode } from "@/lib/personal-store";
 
 export const dynamic = "force-dynamic";
 
 export default async function TrackerPage() {
+  if (isPersonalMode()) {
+    const mapStage = (s: string) => {
+      if (s === "resume_ready" || s === "ready_to_submit") return "cover_letter_ready";
+      if (s === "needs_user_action") return "evaluating";
+      return s || "saved";
+    };
+    const apps = getLocalApplications().map((a) => {
+      const jobObj = findLocalJobById(a.job_id) || {
+        id: a.job_id,
+        title: a.job_title,
+        company: a.company,
+        city: a.city,
+        category: "Other",
+        skills_required: [],
+        salary_range: "",
+        experience_required: "",
+      };
+      return {
+        ...a,
+        candidate_id: "personal-user",
+        stage: mapStage(a.stage || (a.status === "applied" ? "applied" : "saved")),
+        fit_score: a.fit_score ?? jobObj?.fit_score ?? null,
+        job: jobObj,
+        jobs: jobObj,
+      };
+    });
+    return <TrackerClient applications={apps} candidateId="personal-user" />;
+  }
+
   const cookieStore = cookies();
   const supabase = createServerComponentClient(cookieStore);
 

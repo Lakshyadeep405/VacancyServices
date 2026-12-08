@@ -53,7 +53,12 @@ export async function POST(req: Request) {
   if (!usage.allowed) {
     return Response.json(
       {
-        error: `Daily AI copilot limit reached (${usage.used}/${usage.limit}). Upgrade your plan for higher daily limits or try again tomorrow.`,
+        error: `Daily AI chat limit reached (${usage.used}/${usage.limit}). Resets at midnight IST. Please contact support for more guidance or submit your thoughts directly on our feedback form: https://forms.gle/qzrufNtQcvTjcQqh7`,
+        limitReached: true,
+        limit: usage.limit,
+        used: usage.used,
+        feedbackUrl: "https://forms.gle/qzrufNtQcvTjcQqh7",
+        supportEmail: "lakshyadeep192@gmail.com",
         resetInfo: usage.resetInfo,
       },
       { status: 429 }

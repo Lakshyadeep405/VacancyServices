@@ -6,6 +6,7 @@ import sys
 import os
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 from detail_fetcher import enrich_jobs_with_details
+from job_filter import is_bpo_or_calling_or_chat_job
 
 INDIAN_CITIES = [
     "bangalore", "mumbai", "delhi", "hyderabad", "pune",
@@ -63,6 +64,11 @@ def parse_naukri_page(html: str, seen_urls: set, is_internship: bool = False) ->
             seen_urls.add(apply_url)
             
             title_text = title_el.get_text(strip=True)
+            # Filter out BPO, Calling, and Chat Process roles early
+            is_excluded, reason = is_bpo_or_calling_or_chat_job({"title": title_text})
+            if is_excluded:
+                continue
+
             detected_intern = is_internship or "intern" in title_text.lower() or "trainee" in title_text.lower()
 
             jobs.append({
@@ -85,7 +91,7 @@ def parse_naukri_page(html: str, seen_urls: set, is_internship: bool = False) ->
             continue
     return jobs
 
-async def fetch_naukri_jobs(limit: int = 500, locations: list[str] = None, job_type: str = "all") -> list[dict]:
+async def fetch_naukri_jobs(limit: int = 500, locations: list[str] = None, job_type: str = "all", enrich: bool = False) -> list[dict]:
     seen_urls = set()
     all_jobs = []
     combined_locations = locations if locations else INDIAN_CITIES + INDIAN_STATES
@@ -134,7 +140,7 @@ async def fetch_naukri_jobs(limit: int = 500, locations: list[str] = None, job_t
     if len(all_jobs) > limit:
         all_jobs = all_jobs[:limit]
 
-    if all_jobs:
+    if enrich and all_jobs:
         print(f"  Enriching {len(all_jobs)} jobs with full detail pages...")
         all_jobs = await enrich_jobs_with_details(all_jobs, source="naukri")
         print(f"  Enrichment done. Naukri total: {len(all_jobs)} jobs")

@@ -9,7 +9,6 @@ import os
 import argparse
 
 sys.path.insert(0, os.path.dirname(__file__))
-from main import crawl_jobs
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="VacancyServices - Jobs Crawler")
@@ -17,4 +16,5 @@ if __name__ == "__main__":
     parser.add_argument("--location", "-l", type=str, help="Specific location (e.g. Bangalore, Mumbai, Remote)")
     args = parser.parse_args()
 
+    from main import crawl_jobs
     crawl_jobs(location=args.location, source=args.source)

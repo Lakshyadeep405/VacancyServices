@@ -3,6 +3,16 @@
 run_all.py
 Runs the complete crawler suite for both Jobs and Internships.
 """
+import socket
+
+# Force IPv4 resolution to eliminate macOS IPv6 DNS connection timeouts
+_orig_getaddrinfo = socket.getaddrinfo
+def _ipv4_first_getaddrinfo(*args, **kwargs):
+    responses = _orig_getaddrinfo(*args, **kwargs)
+    ipv4 = [r for r in responses if r[0] == socket.AF_INET]
+    return ipv4 if ipv4 else responses
+socket.getaddrinfo = _ipv4_first_getaddrinfo
+
 import sys
 import os
 import argparse

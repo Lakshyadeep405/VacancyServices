@@ -17,7 +17,8 @@ import {
   DollarSign, 
   FileText,
   Maximize2,
-  Minimize2
+  Minimize2,
+  ExternalLink
 } from "lucide-react";
 
 interface Message {
@@ -25,6 +26,9 @@ interface Message {
   role: "user" | "assistant";
   content: string;
   timestamp: string;
+  isLimitReached?: boolean;
+  feedbackUrl?: string;
+  supportEmail?: string;
 }
 
 interface ActiveJob {
@@ -35,6 +39,28 @@ interface ActiveJob {
   salary?: string;
   skills_required?: string[] | string;
   description?: string;
+}
+
+function renderContentWithLinks(text: string) {
+  const urlRegex = /(https?:\/\/[^\s]+)/g;
+  const parts = text.split(urlRegex);
+  return parts.map((part, index) => {
+    if (part.match(urlRegex)) {
+      return (
+        <a
+          key={index}
+          href={part}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-electric underline font-bold hover:text-blue-700 break-all inline-flex items-center gap-0.5"
+        >
+          {part}
+          <ExternalLink size={11} className="inline ml-0.5" />
+        </a>
+      );
+    }
+    return part;
+  });
 }
 
 export default function TruePilotDrawer() {
@@ -110,6 +136,19 @@ export default function TruePilotDrawer() {
 
       const data = await res.json();
       if (!res.ok) {
+        if (res.status === 429 || data.limitReached) {
+          const limitMsg: Message = {
+            id: (Date.now() + 1).toString(),
+            role: "assistant",
+            content: data.error || "Daily AI chat limit reached. Resets at midnight IST. Please contact support for more guidance or submit your request via our feedback form.",
+            timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+            isLimitReached: true,
+            feedbackUrl: data.feedbackUrl || "https://forms.gle/qzrufNtQcvTjcQqh7",
+            supportEmail: data.supportEmail || "lakshyadeep192@gmail.com",
+          };
+          setMessages((prev) => [...prev, limitMsg]);
+          return;
+        }
         throw new Error(data.error || "Failed to generate reply");
       }
 
@@ -121,13 +160,17 @@ export default function TruePilotDrawer() {
       };
       setMessages((prev) => [...prev, assistantMsg]);
     } catch (err: any) {
+      const isLimit = err.message?.toLowerCase().includes("limit reached") || err.message?.toLowerCase().includes("quota exceeded");
       setMessages((prev) => [
         ...prev,
         {
           id: (Date.now() + 1).toString(),
           role: "assistant",
-          content: `⚠️ ${err.message || "Failed to get a response. Please try again."}`,
+          content: isLimit ? err.message : `⚠️ ${err.message || "Failed to get a response. Please try again."}`,
           timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          isLimitReached: isLimit,
+          feedbackUrl: "https://forms.gle/qzrufNtQcvTjcQqh7",
+          supportEmail: "lakshyadeep192@gmail.com",
         },
       ]);
     } finally {
@@ -164,6 +207,19 @@ export default function TruePilotDrawer() {
 
       const data = await res.json();
       if (!res.ok) {
+        if (res.status === 429 || data.limitReached) {
+          const limitMsg: Message = {
+            id: (Date.now() + 1).toString(),
+            role: "assistant",
+            content: data.error || "Daily AI chat limit reached. Resets at midnight IST. Please contact support for more guidance or submit your request via our feedback form.",
+            timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+            isLimitReached: true,
+            feedbackUrl: data.feedbackUrl || "https://forms.gle/qzrufNtQcvTjcQqh7",
+            supportEmail: data.supportEmail || "lakshyadeep192@gmail.com",
+          };
+          setMessages((prev) => [...prev, limitMsg]);
+          return;
+        }
         throw new Error(data.error || "Failed to send message");
       }
 
@@ -175,13 +231,17 @@ export default function TruePilotDrawer() {
       };
       setMessages((prev) => [...prev, assistantMsg]);
     } catch (err: any) {
+      const isLimit = err.message?.toLowerCase().includes("limit reached") || err.message?.toLowerCase().includes("quota exceeded");
       setMessages((prev) => [
         ...prev,
         {
           id: (Date.now() + 1).toString(),
           role: "assistant",
-          content: `⚠️ ${err.message || "Unable to reach TruePilot right now."}`,
+          content: isLimit ? err.message : `⚠️ ${err.message || "Unable to reach TruePilot right now."}`,
           timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          isLimitReached: isLimit,
+          feedbackUrl: "https://forms.gle/qzrufNtQcvTjcQqh7",
+          supportEmail: "lakshyadeep192@gmail.com",
         },
       ]);
     } finally {
@@ -358,7 +418,28 @@ export default function TruePilotDrawer() {
                           : "bg-gradient-to-r from-slate-950 to-indigo-950 text-white rounded-tr-sm"
                       }`}
                     >
-                      {m.content}
+                      {renderContentWithLinks(m.content)}
+
+                      {m.isLimitReached && (
+                        <div className="mt-3.5 pt-3 border-t border-slate-100 flex flex-col sm:flex-row gap-2">
+                          <a
+                            href={m.feedbackUrl || "https://forms.gle/qzrufNtQcvTjcQqh7"}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs transition-all shadow-xs"
+                          >
+                            <span>Share Feedback</span>
+                            <ExternalLink size={13} />
+                          </a>
+                          <a
+                            href={`mailto:${m.supportEmail || "lakshyadeep192@gmail.com"}?subject=${encodeURIComponent("VacancyServices AI Copilot Guidance & Limit Request")}`}
+                            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs transition-all"
+                          >
+                            <Mail size={13} />
+                            <span>Contact Support</span>
+                          </a>
+                        </div>
+                      )}
                     </div>
 
                     <div className="flex items-center justify-between mt-1 px-1 text-[10px] text-slate-400">

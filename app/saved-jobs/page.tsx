@@ -4,10 +4,38 @@ import JobsClient from "@/components/JobsClient";
 import type { Job, MatchScore } from "@/lib/types";
 import { RedirectType } from "next/navigation";
 import { redirect } from "next/navigation";
+import {
+  getLocalJobs,
+  getPersonalProfile,
+  getSavedJobIdsLocal,
+  isPersonalMode,
+} from "@/lib/personal-store";
 
 export const dynamic = "force-dynamic";
 
 export default async function SavedJobsPage() {
+  if (isPersonalMode()) {
+    const savedIds = new Set(getSavedJobIdsLocal());
+    const jobs = getLocalJobs().filter((j) => savedIds.has(j.id));
+    const profile = getPersonalProfile();
+    const { computeScore } = await import("@/lib/scoring");
+    const matchScores: Record<string, MatchScore> = {};
+    jobs.forEach((j) => {
+      matchScores[j.id] = computeScore(profile.skills || [], j.skills_required || [], Number(profile.years_of_experience) || 0, j.experience_required || "", j.id);
+    });
+    const cleanJobs = jobs.map(({ apply_url, ...rest }) => rest as Job);
+    return (
+      <div>
+        <div className="bg-navy py-8 sm:py-12 px-4 sm:px-6">
+          <div className="max-w-7xl mx-auto text-center">
+            <h1 className="text-2xl sm:text-4xl font-black text-white tracking-tight">Saved <span className="text-electric">Jobs</span></h1>
+          </div>
+        </div>
+        <JobsClient jobs={cleanJobs} matchScores={matchScores} candidateId="personal-user" initialSearch="" totalCount={cleanJobs.length} currentPage={1} savedJobIds={Array.from(savedIds)} />
+      </div>
+    );
+  }
+
   const cookieStore = cookies();
   const supabase = createServerComponentClient(cookieStore);
   const { data: { user } } = await supabase.auth.getUser();

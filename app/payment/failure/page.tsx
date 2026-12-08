@@ -30,10 +30,10 @@ function FailureContent() {
 
       <div className="space-y-4">
         <Link 
-          href="/pricing"
+          href="/jobs"
           className="w-full py-4 bg-electric text-white rounded-2xl font-black text-sm hover:bg-blue-700 transition-all flex items-center justify-center gap-2 shadow-lg shadow-electric/25"
         >
-          Try Again <ArrowLeft size={18} className="rotate-180" />
+          Explore Jobs <ArrowLeft size={18} className="rotate-180" />
         </Link>
         
         <Link 

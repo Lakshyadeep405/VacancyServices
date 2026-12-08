@@ -194,7 +194,8 @@ class LinkedInIndiaCrawler:
                     wait = (attempt + 1) * 30
                     print(f"    [RATE LIMITED] Waiting {wait}s...")
                     time.sleep(wait)
-                elif resp.status_code == 400:
+                elif resp.status_code in (400, 404, 410):
+                    # Expired, removed, or invalid job posting — skip immediately without retries
                     return None
                 else:
                     print(f"    [WARN] Status {resp.status_code}, retry {attempt + 1}")

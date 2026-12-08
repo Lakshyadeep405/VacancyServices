@@ -2,8 +2,26 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { safeGenerateContent } from "@/lib/gemini";
+import { findLocalJobById, getPersonalProfile, isPersonalMode } from "@/lib/personal-store";
 
 export async function POST(request: Request) {
+  if (isPersonalMode()) {
+    try {
+      const { jobId, type } = await request.json();
+      const profile = getPersonalProfile();
+      const job = findLocalJobById(jobId);
+      if (!job) return Response.json({ error: "Job not found" }, { status: 404 });
+      const resumeCtx = (profile.resume_text || `${profile.headline}\n${profile.summary}\nSkills: ${profile.skills.join(", ")}`).substring(0, 4000);
+      const prompt = type === "cover_letter"
+        ? `Write a concise tailored cover letter (<300 words) for ${profile.name || "Candidate"} applying to ${job.title} at ${job.company}.\nResume:\n${resumeCtx}\nDescription:\n${job.description || ""}`
+        : `Analyze fit for ${job.title} at ${job.company}.\nResume:\n${resumeCtx}\nRequired skills: ${(job.skills_required || []).join(", ")}\nGive 3 strengths, 3 gaps, and 1 clear apply recommendation.`;
+      const text = await safeGenerateContent(prompt);
+      return Response.json({ success: true, text: text || `Fit summary for ${job.title} at ${job.company}` });
+    } catch (err: any) {
+      return Response.json({ error: err.message || "Copilot failed" }, { status: 500 });
+    }
+  }
+
   const cookieStore = cookies();
   
   // Auth check - ADDED

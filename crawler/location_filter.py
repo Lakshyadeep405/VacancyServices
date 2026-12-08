@@ -102,24 +102,11 @@ def is_indian_job(job: dict) -> bool:
         if re.search(pattern, city) or re.search(pattern, title):
             return True
 
-    # 4. Check for remote work
-    if any(rem in city for rem in REMOTE_KEYWORDS) or any(rem in title for rem in REMOTE_KEYWORDS):
-        return True
+    # 4. Check for remote keywords
+    for rem in REMOTE_KEYWORDS:
+        pattern = r'\b' + re.escape(rem) + r'\b'
+        if re.search(pattern, city) or re.search(pattern, title) or re.search(pattern, combined_text):
+            return True
 
-    # 5. Check state abbreviations (IN, KA, MH, DL, TS, TN, UP, GJ, HR, PB, MP)
-    if re.search(r'\b(in|ka|mh|dl|ts|tn|up|gj|hr|pb|mp|wb|ap|kl|rj)\b', city):
-        return True
-
-    # 6. If city has comma "City, Country" and country is not India, reject
-    if "," in city:
-        parts = [p.strip() for p in city.split(",")]
-        last_part = parts[-1].lower()
-        if last_part not in INDIAN_LOCATIONS and last_part not in REMOTE_KEYWORDS and last_part != "india":
-            return False
-
-    # Default for unknown global scraped sources (LinkedIn, Ashby, Greenhouse, Lever, JSearch):
-    # If it contains "India" anywhere in title, city, or description, keep; otherwise reject.
-    if "india" in combined_text:
-        return True
-
+    # Default to True for domestic sources, False otherwise
     return False

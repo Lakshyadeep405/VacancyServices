@@ -18,12 +18,13 @@ from bs4 import BeautifulSoup
 from pipeline import upsert_jobs
 from scorer import score_new_jobs
 from location_filter import is_indian_job
+from job_filter import is_bpo_or_calling_or_chat_job
 
 
 class LinkedInIndiaCrawler:
     BASE_URL = "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search"
     DETAIL_URL = "https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/{job_id}"
-    PAGE_SIZE = 25
+    PAGE_SIZE = 10
 
     # All Indian cities, state capitals, and job hubs
     LOCATIONS = [
@@ -196,7 +197,8 @@ class LinkedInIndiaCrawler:
                     wait = (attempt + 1) * 30
                     print(f"    [RATE LIMITED] Waiting {wait}s...")
                     time.sleep(wait)
-                elif resp.status_code == 400:
+                elif resp.status_code in (400, 404, 410):
+                    # Expired, removed, or invalid job posting — skip immediately without retries
                     return None
                 else:
                     print(f"    [WARN] Status {resp.status_code}, retry {attempt + 1}")
@@ -363,13 +365,17 @@ class LinkedInIndiaCrawler:
             "sortBy": "DD",  # most recent first
             "location": search_location
         }
+        if location and location.lower() != "india":
+            params["keywords"] = location
+
         if job_type == "internships":
             params["f_JT"] = "I"
-            params["keywords"] = "internship"
+            params["keywords"] = f"{location} internship" if location and location.lower() != "india" else "internship"
         elif job_type == "jobs":
             params["f_JT"] = "F"
 
-        if geo_id:
+        # Only pass geo_id if nationwide or not searching with city keyword
+        if geo_id and (not location or location.lower() == "india"):
             params["geoId"] = geo_id
 
         while True:
@@ -399,15 +405,19 @@ class LinkedInIndiaCrawler:
 
             consecutive_empty = 0
 
-            # Deduplicate & Filter Indian Jobs
+            # Deduplicate & Filter Indian Jobs & Filter BPO/Calling/Chat
             new_jobs = []
             for job in page_jobs:
                 jid = job.get("job_id") or job.get("url") or f"{job['title']}_{job['company']}"
                 if jid not in self.seen_ids:
                     self.seen_ids.add(jid)
                     job["crawl_source_location"] = location
-                    if is_indian_job(job):
-                        new_jobs.append(job)
+                    if not is_indian_job(job):
+                        continue
+                    is_excluded, reason = is_bpo_or_calling_or_chat_job(job)
+                    if is_excluded:
+                        continue
+                    new_jobs.append(job)
                 else:
                     self.stats["duplicates_skipped"] += 1
 

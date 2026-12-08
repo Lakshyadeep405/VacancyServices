@@ -11,9 +11,42 @@ import {
   buildResumeTailoringPrompt,
   parseResumeTailoringResponse,
 } from "@/lib/cover-letter";
+import { findLocalJobById, getPersonalProfile, isPersonalMode } from "@/lib/personal-store";
 import type { ResumeTailoring } from "@/lib/types";
 
 export async function POST(req: Request) {
+  if (isPersonalMode()) {
+    try {
+      const { jobId } = await req.json();
+      const profile = getPersonalProfile();
+      const job = findLocalJobById(jobId);
+      if (!job) return Response.json({ error: "Job not found" }, { status: 404 });
+      const resumeCtx = profile.resume_text || `${profile.headline}\n${profile.summary}\nSkills: ${profile.skills.join(", ")}`;
+      const prompt = buildResumeTailoringPrompt(
+        resumeCtx,
+        job.title,
+        job.description || `${job.title} at ${job.company}`,
+        job.skills_required || []
+      );
+      const aiText = await safeGenerateContent(prompt);
+      let tailoring: ResumeTailoring | null = aiText ? parseResumeTailoringResponse(aiText) : null;
+      if (!tailoring) {
+        const lower = resumeCtx.toLowerCase();
+        const reqs = job.skills_required || [];
+        tailoring = {
+          skills_to_emphasize: reqs.filter((s: string) => lower.includes(s.toLowerCase())).slice(0, 4),
+          skills_to_add: reqs.filter((s: string) => !lower.includes(s.toLowerCase())).slice(0, 3),
+          sections_to_reorder: ["Place matched skills and relevant project bullets at top"],
+          bullet_suggestions: ["Tailor experience bullets to reflect core JD keywords"],
+          keywords_to_include: reqs.slice(0, 5),
+        };
+      }
+      return Response.json({ success: true, tailoring });
+    } catch (err: any) {
+      return Response.json({ error: err.message || "Tailoring failed" }, { status: 500 });
+    }
+  }
+
   const cookieStore = cookies();
   const supabaseAuth = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

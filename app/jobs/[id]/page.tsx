@@ -2,10 +2,50 @@ import { cookies } from "next/headers";
 import { createServerComponentClient } from "@/lib/supabase";
 import JobDetailsClient from "./JobDetailsClient";
 import type { Job, MatchScore } from "@/lib/types";
+import {
+  findLocalJobById,
+  getLocalApplications,
+  getSavedJobIdsLocal,
+  isPersonalMode,
+} from "@/lib/personal-store";
 
 export const dynamic = "force-dynamic";
 
 export default async function JobDetailPage({ params }: { params: { id: string } }) {
+  if (isPersonalMode()) {
+    const localJob = findLocalJobById(params.id);
+    if (localJob) {
+      const apps = getLocalApplications();
+      const existingApp = apps.find((a) => a.job_id === localJob.id) || null;
+      const savedIds = getSavedJobIdsLocal();
+      const initialScore: MatchScore | null =
+        typeof localJob.fit_score === "number" && localJob.fit_report
+          ? {
+              id: `local-${localJob.id}`,
+              candidate_id: "personal-user",
+              job_id: localJob.id,
+              score: localJob.fit_score,
+              matched_skills: localJob.fit_report.matched_skills || [],
+              missing_skills: localJob.fit_report.missing_skills || [],
+              one_line_reason: localJob.fit_report.one_line_summary || "",
+              computed_at: localJob.jd_fetched_at || localJob.created_at,
+            }
+          : null;
+
+      return (
+        <div className="bg-slate-50 min-h-screen">
+          <JobDetailsClient
+            job={localJob}
+            candidateId="personal-user"
+            initialScore={initialScore}
+            isInitiallySaved={savedIds.includes(localJob.id)}
+            initialApplication={existingApp}
+          />
+        </div>
+      );
+    }
+  }
+
   const cookieStore = cookies();
   const supabase = createServerComponentClient(cookieStore);
 

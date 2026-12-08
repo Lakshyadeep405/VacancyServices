@@ -79,7 +79,7 @@ export async function POST(req: Request) {
           is_active: true,
           crawled_at: new Date().toISOString(),
           created_at: new Date().toISOString(),
-          job_type: isIntern ? "internship" : (job.job_type || "job"),
+          job_type: isIntern ? "internship" : "job",
           employment_type: isIntern ? "Internship" : (job.employment_type || null),
           work_mode: job.work_mode || null,
         },

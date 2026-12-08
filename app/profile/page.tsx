@@ -2,10 +2,57 @@ import { cookies } from "next/headers";
 import { createServerComponentClient } from "@/lib/supabase";
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import { getPersonalProfile, isPersonalMode } from "@/lib/personal-store";
 
 export const dynamic = "force-dynamic";
 
 export default async function ProfilePage() {
+  if (isPersonalMode()) {
+    const candidate = getPersonalProfile();
+    return (
+      <div className="bg-light min-h-screen pb-20">
+        <div className="w-full bg-navy text-white py-6 sm:py-12 px-4 shadow-xs mb-6 sm:mb-8">
+          <div className="max-w-4xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
+            <div>
+              <h1 className="text-2xl sm:text-4xl font-extrabold mb-1 sm:mb-2 tracking-tight">Master Personal Profile</h1>
+              <p className="text-slate-300 text-xs sm:text-base font-medium">{candidate.email || candidate.location}</p>
+            </div>
+            <Link
+              href="/autopilot"
+              className="inline-flex items-center justify-center gap-2 bg-[#00E599] hover:bg-[#00cf89] text-slate-900 px-5 sm:px-6 py-2.5 rounded-xl text-sm font-black transition-colors w-full sm:w-auto text-center"
+            >
+              Edit Profile & Answers in Autopilot
+            </Link>
+          </div>
+        </div>
+        <div className="max-w-4xl mx-auto px-4 space-y-6">
+          <div className="bg-white rounded-2xl shadow-xs border border-slate-200 p-6 sm:p-8 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div><span className="text-xs font-bold text-slate-400 uppercase">Name</span><p className="font-bold text-navy">{candidate.name || "Not set"}</p></div>
+              <div><span className="text-xs font-bold text-slate-400 uppercase">Phone</span><p className="font-bold text-navy">{candidate.phone || "Not set"}</p></div>
+              <div><span className="text-xs font-bold text-slate-400 uppercase">Location</span><p className="font-bold text-navy">{candidate.location}</p></div>
+              <div><span className="text-xs font-bold text-slate-400 uppercase">Headline</span><p className="font-bold text-navy">{candidate.headline || "Not set"}</p></div>
+            </div>
+            <div>
+              <span className="text-xs font-bold text-slate-400 uppercase block mb-2">Skills ({candidate.skills.length})</span>
+              <div className="flex flex-wrap gap-2">
+                {candidate.skills.map((s, i) => (
+                  <span key={i} className="bg-electric/10 text-electric px-3 py-1 rounded-md text-xs font-bold">{s}</span>
+                ))}
+              </div>
+            </div>
+            <div>
+              <span className="text-xs font-bold text-slate-400 uppercase block mb-2">Master Resume Context</span>
+              <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 max-h-64 overflow-y-auto font-mono text-xs text-slate-600 whitespace-pre-wrap">
+                {candidate.resume_text || "No base resume uploaded yet. Open Autopilot to upload your PDF."}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const cookieStore = cookies();
   const supabase = createServerComponentClient(cookieStore);
 

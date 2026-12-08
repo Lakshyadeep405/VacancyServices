@@ -1,6 +1,9 @@
-import requests
+try:
+    from curl_cffi import requests
+except ImportError:
+    import requests
 
-def fetch_cutshort(limit: int = 100) -> list[dict]:
+def fetch_cutshort(limit: int = 300) -> list[dict]:
     url = "https://cutshort.io/api/public/jobs"
     params = {
         "limit": limit,

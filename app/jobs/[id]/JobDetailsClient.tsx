@@ -18,6 +18,7 @@ interface Props {
   candidateId: string | null;
   initialScore: MatchScore | null;
   isInitiallySaved?: boolean;
+  initialApplication?: any;
 }
 
 export default function JobDetailsClient({
@@ -25,6 +26,7 @@ export default function JobDetailsClient({
   candidateId,
   initialScore,
   isInitiallySaved = false,
+  initialApplication = null,
 }: Props) {
   const router = useRouter();
   const supabase = createClientComponentClient();
@@ -32,12 +34,18 @@ export default function JobDetailsClient({
   const [score, setScore] = useState<MatchScore | null>(initialScore);
   const [scoring, setScoring] = useState(false);
   const [applying, setApplying] = useState(false);
-  const [applied, setApplied] = useState(false);
+  const [applied, setApplied] = useState(initialApplication?.status === "applied");
   const [isSaved, setIsSaved] = useState(isInitiallySaved);
   const [saving, setSaving] = useState(false);
+  const [tailoringPdf, setTailoringPdf] = useState(false);
+  const [autoApplying, setAutoApplying] = useState(false);
+  const [tailoredApp, setTailoredApp] = useState<any>(initialApplication);
+  const [actionMsg, setActionMsg] = useState<string>("");
 
   useEffect(() => {
-    // Basic score fetching as before...
+    // In personal mode, score & application state come from local store + on-demand AI evaluation
+    if (candidateId === "personal-user") return;
+
     const runScoring = async () => {
       if (!candidateId || score) return;
       try {
@@ -81,6 +89,57 @@ export default function JobDetailsClient({
         });
     }
   }, [candidateId, job.id, score, supabase]);
+
+  const handleBuildTailoredPdf = async () => {
+    setTailoringPdf(true);
+    setActionMsg("");
+    try {
+      const res = await fetch("/api/personal/tailor-pdf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jobId: job.id }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Tailoring failed");
+      if (data.application) setTailoredApp(data.application);
+      if (data.fit) {
+        setScore({
+          id: `local-${job.id}`,
+          candidate_id: "personal-user",
+          job_id: job.id,
+          score: data.fit.overall_score,
+          matched_skills: data.fit.matched_skills || [],
+          missing_skills: data.fit.missing_skills || [],
+          one_line_reason: data.fit.one_line_summary || "",
+          computed_at: new Date().toISOString(),
+        });
+      }
+      setActionMsg("Built JD-tailored Resume PDF & Cover Letter!");
+    } catch (e: any) {
+      setActionMsg(e.message || "Could not tailor PDF");
+    } finally {
+      setTailoringPdf(false);
+    }
+  };
+
+  const handleAutoApplySingle = async () => {
+    setAutoApplying(true);
+    setActionMsg("");
+    try {
+      const res = await fetch("/api/autopilot", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "start", jobId: job.id }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to launch auto-applier");
+      setActionMsg("Autopilot started for this job! Track progress in /autopilot.");
+    } catch (e: any) {
+      setActionMsg(e.message || "Launch failed");
+    } finally {
+      setAutoApplying(false);
+    }
+  };
 
   const handleApply = async () => {
     if (!candidateId) return alert("Please login to apply.");
@@ -340,6 +399,60 @@ export default function JobDetailsClient({
             >
               <Heart size={18} fill={isSaved ? "currentColor" : "none"} /> {isSaved ? "Saved Job" : "Save Job"}
             </button>
+
+            <button
+              onClick={handleBuildTailoredPdf}
+              disabled={tailoringPdf}
+              className="w-full py-3.5 rounded-full font-extrabold text-sm bg-blue-600 text-white hover:bg-blue-700 transition-all flex items-center justify-center gap-2 shadow-sm disabled:opacity-60"
+            >
+              <Sparkles size={16} />
+              <span>{tailoringPdf ? "Building Tailored PDF..." : "Build Tailored Resume PDF"}</span>
+            </button>
+
+            <button
+              onClick={handleAutoApplySingle}
+              disabled={autoApplying}
+              className="w-full py-3.5 rounded-full font-extrabold text-sm bg-slate-900 text-[#00E599] hover:bg-slate-800 border border-slate-700 transition-all flex items-center justify-center gap-2 shadow-sm disabled:opacity-60"
+            >
+              <Zap size={16} />
+              <span>{autoApplying ? "Starting Autopilot..." : "Auto-Tailor & Apply (Playwright)"}</span>
+            </button>
+
+            {actionMsg && (
+              <div className="p-3 rounded-2xl bg-blue-50 border border-blue-200 text-xs font-bold text-blue-800">
+                {actionMsg}{" "}
+                <Link href="/autopilot" className="underline ml-1">Open Autopilot</Link>
+              </div>
+            )}
+
+            {tailoredApp?.tailored_resume_pdf && (
+              <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs space-y-2">
+                <div className="font-extrabold text-emerald-900">Tailored Resume Ready</div>
+                {tailoredApp.tailoring_summary?.target_role_angle && (
+                  <p className="text-emerald-800">{tailoredApp.tailoring_summary.target_role_angle}</p>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  <a
+                    href={`/api/personal/files?path=${encodeURIComponent(tailoredApp.tailored_resume_pdf)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold"
+                  >
+                    Open Tailored Resume PDF
+                  </a>
+                  {tailoredApp.cover_letter_pdf && (
+                    <a
+                      href={`/api/personal/files?path=${encodeURIComponent(tailoredApp.cover_letter_pdf)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3 py-1.5 rounded-lg bg-white border border-emerald-300 text-emerald-800 font-bold"
+                    >
+                      Cover Letter PDF
+                    </a>
+                  )}
+                </div>
+              </div>
+            )}
 
             <button
               onClick={() => {

@@ -43,3 +43,7 @@ crawler/.env*
 *.template
 *.log
 run_server.sh
+
+# Personal Autopilot local data (resumes, browser session, personal profile)
+/data/
+

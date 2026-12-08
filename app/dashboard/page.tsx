@@ -5,10 +5,108 @@ import Link from "next/link";
 import JobCard from "@/components/JobCard";
 import DashboardScorer from "@/components/DashboardScorer";
 import type { Job, MatchScore } from "@/lib/types";
+import {
+  getLocalApplications,
+  getLocalJobs,
+  getPersonalProfile,
+  isPersonalMode,
+} from "@/lib/personal-store";
 
 export const dynamic = "force-dynamic";
 
 export default async function CandidateDashboard() {
+  if (isPersonalMode()) {
+    const profile = getPersonalProfile();
+    const jobs = getLocalJobs();
+    const apps = getLocalApplications();
+    const appliedCount = apps.filter((a) => a.status === "applied").length;
+    const pdfsCount = apps.filter((a) => Boolean(a.tailored_resume_pdf)).length;
+    const { computeScore } = await import("@/lib/scoring");
+    const topJobs = jobs
+      .map((j) => ({
+        job: j,
+        score:
+          typeof j.fit_score === "number"
+            ? j.fit_score
+            : computeScore(profile.skills || [], j.skills_required || [], Number(profile.years_of_experience) || 0, j.experience_required || "", j.id).score,
+      }))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 5);
+
+    return (
+      <div className="bg-light min-h-screen py-6 px-4 sm:px-6 pb-20">
+        <div className="max-w-6xl mx-auto space-y-6">
+          <div className="bg-navy rounded-3xl p-6 sm:p-10 text-white shadow-lg">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <p className="text-xs font-extrabold uppercase tracking-widest text-[#00E599]">Personal Autopilot Mode</p>
+                <h1 className="text-2xl sm:text-3xl font-black mt-1">
+                  Welcome{profile.name ? `, ${profile.name}` : ""}
+                </h1>
+                <p className="text-slate-300 text-sm mt-1">
+                  {profile.headline || profile.location || "Ready for automated JD tailoring & applying"}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                <Link href="/autopilot" className="bg-[#00E599] hover:bg-[#00cf89] text-slate-900 px-6 py-3 rounded-xl font-black text-sm">
+                  ⚡ Open Autopilot
+                </Link>
+                <Link href="/jobs" className="bg-white/10 hover:bg-white/20 text-white px-5 py-3 rounded-xl font-bold text-sm border border-white/15">
+                  Browse {jobs.length} Jobs
+                </Link>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6">
+              <div className="bg-white/5 rounded-2xl p-4 border border-white/10">
+                <p className="text-xs text-slate-400 font-bold uppercase">Master Resume</p>
+                <p className="text-base font-extrabold mt-1 text-white">
+                  {profile.resume_text ? "✓ Loaded" : "Missing"}
+                </p>
+              </div>
+              <div className="bg-white/5 rounded-2xl p-4 border border-white/10">
+                <p className="text-xs text-slate-400 font-bold uppercase">Filtered Jobs</p>
+                <p className="text-2xl font-black mt-1">{jobs.length}</p>
+              </div>
+              <div className="bg-white/5 rounded-2xl p-4 border border-white/10">
+                <p className="text-xs text-slate-400 font-bold uppercase">Tailored PDFs</p>
+                <p className="text-2xl font-black mt-1 text-[#00E599]">{pdfsCount}</p>
+              </div>
+              <div className="bg-white/5 rounded-2xl p-4 border border-white/10">
+                <p className="text-xs text-slate-400 font-bold uppercase">Applied</p>
+                <p className="text-2xl font-black mt-1 text-blue-300">{appliedCount}</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-xs">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-black text-navy">Top Matching Jobs</h2>
+              <Link href="/jobs" className="text-xs font-bold text-electric hover:underline">View all →</Link>
+            </div>
+            <div className="space-y-3">
+              {topJobs.map(({ job, score }) => (
+                <Link
+                  key={job.id}
+                  href={`/jobs/${job.id}`}
+                  className="flex items-center justify-between p-4 rounded-2xl border border-slate-100 hover:border-blue-200 hover:bg-blue-50/30 transition-all"
+                >
+                  <div>
+                    <div className="font-extrabold text-slate-900">{job.title}</div>
+                    <div className="text-xs text-slate-500 font-semibold">{job.company} · {job.city}</div>
+                  </div>
+                  <span className="px-3 py-1 rounded-full bg-slate-900 text-[#00E599] text-xs font-black">
+                    {score}% Match
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const cookieStore = cookies();
   const supabase = createServerComponentClient(cookieStore);
 

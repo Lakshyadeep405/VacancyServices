@@ -140,22 +140,24 @@ export default function ApplicationCard({
         </div>
 
         {/* Actions */}
-        <div className="mt-3 pt-3 border-t border-slate-50 flex gap-2">
+        <div className="mt-3 pt-3 border-t border-slate-50 flex flex-wrap gap-2">
           {job?.id && (
             <Link
-              href={`/jobs/${job.id}/apply`}
+              href={`/jobs/${job.id}`}
               className="flex-1 text-center text-xs py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg transition-colors"
             >
-              View Details
+              View Job
             </Link>
           )}
-          {job?.id && (
-            <Link
-              href={`/interview/${application.id}`}
-              className="flex-1 text-center text-xs py-1.5 bg-[#00E599]/10 hover:bg-[#00E599]/20 text-emerald-700 font-bold rounded-lg transition-colors"
+          {(application as any).tailored_resume_pdf && (
+            <a
+              href={`/api/personal/files?path=${encodeURIComponent((application as any).tailored_resume_pdf)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex-1 text-center text-xs py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold rounded-lg transition-colors"
             >
-              Prep 🎤
-            </Link>
+              Tailored PDF
+            </a>
           )}
         </div>
       </div>

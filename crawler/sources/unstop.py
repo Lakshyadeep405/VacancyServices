@@ -1,6 +1,9 @@
-import requests
+try:
+    from curl_cffi import requests
+except ImportError:
+    import requests
 
-def fetch_unstop(pages: int = 10, job_type: str = "all") -> list[dict]:
+def fetch_unstop(pages: int = 25, job_type: str = "all") -> list[dict]:
     all_jobs = []
     seen_ids = set()
     headers = {

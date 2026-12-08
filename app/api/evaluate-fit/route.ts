@@ -13,9 +13,47 @@ import {
   parseFitReportResponse,
   buildKeywordFallbackReport,
 } from "@/lib/fit-evaluation";
+import {
+  findLocalJobById,
+  getPersonalProfile,
+  isPersonalMode,
+  updateLocalJob,
+} from "@/lib/personal-store";
 import type { FitReport } from "@/lib/types";
 
 export async function POST(req: Request) {
+  if (isPersonalMode()) {
+    try {
+      const { jobId, jobDescriptionOverride } = await req.json();
+      const profile = getPersonalProfile();
+      if (!profile.resume_text && !profile.summary) {
+        return Response.json({ error: "Please upload your resume or fill your profile first." }, { status: 400 });
+      }
+      const job = findLocalJobById(jobId);
+      if (!job) {
+        return Response.json({ error: "Job not found" }, { status: 404 });
+      }
+      const resumeCtx = profile.resume_text || `${profile.headline}\n${profile.summary}\nSkills: ${profile.skills.join(", ")}`;
+      const desc = jobDescriptionOverride || job.description || `${job.title} at ${job.company} (${job.city})`;
+      const prompt = buildFitEvaluationPrompt(
+        resumeCtx,
+        job.title,
+        desc,
+        job.skills_required || [],
+        job.experience_required || ""
+      );
+      const aiText = await safeGenerateContent(prompt);
+      let report: FitReport | null = aiText ? parseFitReportResponse(aiText) : null;
+      if (!report) {
+        report = buildKeywordFallbackReport(resumeCtx, job.skills_required || [], job.experience_required || "");
+      }
+      updateLocalJob(job.id, { fit_score: report.overall_score, fit_report: report });
+      return Response.json({ success: true, report });
+    } catch (err: any) {
+      return Response.json({ error: err.message || "Evaluation failed" }, { status: 500 });
+    }
+  }
+
   const cookieStore = cookies();
   const supabaseAuth = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

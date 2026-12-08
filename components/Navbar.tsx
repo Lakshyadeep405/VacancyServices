@@ -56,21 +56,6 @@ export default function Navbar() {
     router.refresh();
   };
 
-  const PlanBadge = ({ plan }: { plan: string }) => {
-    const isPro = plan === 'pro';
-    const isPremium = plan === 'premium';
-    
-    return (
-      <Link href="/pricing" className={`text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md border ${
-        isPremium ? "bg-navy text-white border-slate-700 shadow-sm" : 
-        isPro ? "bg-electric/10 text-electric border-electric/20" : 
-        "bg-slate-100 text-slate-500 border-slate-200"
-      }`}>
-        {plan}
-      </Link>
-    );
-  };
-
   const isActive = (path: string) => pathname === path;
 
   const NavLink = ({ href, children }: { href: string; children: React.ReactNode }) => (
@@ -84,7 +69,27 @@ export default function Navbar() {
     </Link>
   );
 
+  const isPersonalMode = process.env.NEXT_PUBLIC_PERSONAL_MODE !== "false";
+
   const renderLinks = () => {
+    if (isPersonalMode) {
+      return (
+        <div className="flex items-center w-full justify-between lg:justify-end">
+          <div className="hidden lg:flex items-center space-x-6 mr-8">
+            <Link href="/autopilot" className={`text-sm font-black ${isActive('/autopilot') ? 'text-blue-600' : 'text-slate-700 hover:text-navy'} tracking-tight`}>⚡ Autopilot</Link>
+            <Link href="/jobs" className={`text-sm font-bold ${isActive('/jobs') ? 'text-electric' : 'text-slate-600 hover:text-navy'} tracking-tight`}>Jobs</Link>
+            <Link href="/tracker" className={`text-sm font-bold ${isActive('/tracker') ? 'text-electric' : 'text-slate-600 hover:text-navy'} tracking-tight`}>Tracker</Link>
+            <Link href="/dashboard" className={`text-sm font-bold ${isActive('/dashboard') ? 'text-electric' : 'text-slate-600 hover:text-navy'} tracking-tight`}>Dashboard</Link>
+            <Link href="/profile" className={`text-sm font-bold ${isActive('/profile') ? 'text-electric' : 'text-slate-600 hover:text-navy'} tracking-tight`}>Profile</Link>
+          </div>
+          <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            Personal Autopilot
+          </span>
+        </div>
+      );
+    }
+
     if (loading) return null;
 
     if (!session) {
@@ -96,9 +101,6 @@ export default function Navbar() {
             </Link>
             <Link href="/internships" className={`text-sm font-bold ${isActive('/internships') ? 'text-purple-600' : 'text-slate-600 hover:text-purple-600'}`}>
               Internships
-            </Link>
-            <Link href="/pricing" className="text-sm font-bold text-slate-600 hover:text-slate-900">
-              Pricing
             </Link>
             <Link href="/jobs" className="text-sm font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-1.5 bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-200">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
@@ -137,7 +139,7 @@ export default function Navbar() {
         <div className="flex items-center gap-4">
           <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            10-Day Free Pass
+            Free Access Active
           </span>
           <Link href="/profile" className="w-10 h-10 bg-slate-100 rounded-full flex items-center justify-center text-slate-500 hover:bg-electric/10 hover:text-electric transition-all ml-2">
             <span className="font-bold text-xs">{session.user.email?.[0].toUpperCase()}</span>
@@ -161,8 +163,7 @@ export default function Navbar() {
         <div className="flex flex-col space-y-4 px-4 pt-4 pb-6">
           <Link href="/jobs" onClick={() => setIsOpen(false)} className="text-sm font-semibold text-slate-700">Jobs</Link>
           <Link href="/internships" onClick={() => setIsOpen(false)} className="text-sm font-semibold text-purple-700">Internships</Link>
-          <Link href="/pricing" onClick={() => setIsOpen(false)} className="text-sm font-semibold text-slate-700">Pricing</Link>
-          <Link href="/jobs" onClick={() => setIsOpen(false)} className="text-sm font-bold text-emerald-600">Browse Jobs (Free Pass Active)</Link>
+          <Link href="/jobs" onClick={() => setIsOpen(false)} className="text-sm font-bold text-emerald-600">Browse Jobs (Free Access)</Link>
           <hr className="border-slate-100" />
           <Link href="/login" onClick={() => setIsOpen(false)} className="text-sm font-semibold text-slate-700">Log in</Link>
           <Link href="/signup" onClick={() => setIsOpen(false)} className="bg-[#00E599] text-slate-900 border border-slate-900 shadow-sm text-center px-4 py-2 rounded-lg text-sm font-extrabold pb-2.5">Sign up</Link>
@@ -178,13 +179,12 @@ export default function Navbar() {
             <span className="text-slate-300">|</span>
             <Link href="/internships" onClick={() => setIsOpen(false)} className="text-sm font-bold text-purple-700">Internships</Link>
           </div>
-          <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">10-Day Free Pass</span>
+          <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">Free Access Active</span>
         </div>
         <Link href="/dashboard" onClick={() => setIsOpen(false)} className="text-sm font-semibold text-slate-700 hover:text-electric py-1">Dashboard</Link>
         <Link href="/tracker" onClick={() => setIsOpen(false)} className="text-sm font-semibold text-slate-700 hover:text-electric py-1">Application Tracker</Link>
         <Link href="/saved-jobs" onClick={() => setIsOpen(false)} className="text-sm font-semibold text-slate-700 hover:text-electric py-1">Saved Jobs</Link>
         <Link href="/profile" onClick={() => setIsOpen(false)} className="text-sm font-semibold text-slate-700 hover:text-electric py-1">My Profile</Link>
-        <Link href="/pricing" onClick={() => setIsOpen(false)} className="text-sm font-semibold text-slate-700 hover:text-electric py-1">Pricing & Plans</Link>
         <hr className="border-slate-100 my-1" />
         <button onClick={() => { setIsOpen(false); handleLogout(); }} className="text-left text-sm font-bold text-red-600 hover:text-red-700 py-1">Log out</button>
       </div>

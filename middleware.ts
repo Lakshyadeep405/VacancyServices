@@ -3,6 +3,18 @@ import { NextResponse, type NextRequest } from "next/server";
 export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
 
+  // Personal-use mode: bypass multi-tenant login/signup gates and route straight through
+  const isPersonalMode = process.env.PERSONAL_MODE !== "false";
+  if (isPersonalMode) {
+    if (path === "/login" || path === "/signup") {
+      return NextResponse.redirect(new URL("/autopilot", request.url));
+    }
+    if (path.startsWith("/recruiter")) {
+      return NextResponse.redirect(new URL("/jobs", request.url));
+    }
+    return NextResponse.next();
+  }
+
   // Handle Supabase email verification / OAuth code redirects landing on root or other pages
   const code = request.nextUrl.searchParams.get("code");
   if (code && !path.startsWith("/auth/callback")) {
@@ -18,7 +30,6 @@ export async function middleware(request: NextRequest) {
   const isPublicPage =
     path === "/" ||
     path.startsWith("/jobs") ||
-    path === "/pricing" ||
     path === "/terms" ||
     path === "/terms-and-conditions" ||
     path === "/privacy" ||

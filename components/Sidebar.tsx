@@ -15,7 +15,7 @@ import {
   Bookmark,
   GraduationCap
 } from "@/components/Icons";
-import { LogOut, CreditCard, ShieldCheck } from "lucide-react";
+import { LogOut, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { createClientComponentClient } from "@/lib/supabase";
 
@@ -26,10 +26,10 @@ export default function Sidebar() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navItems = [
-    { href: "/dashboard", icon: <LayoutDashboard size={20} />, label: "Dashboard" },
+    { href: "/autopilot", icon: <Zap size={20} />, label: "Autopilot" },
     { href: "/jobs", icon: <Briefcase size={20} />, label: "Jobs" },
-    { href: "/internships", icon: <GraduationCap size={20} />, label: "Internships" },
     { href: "/tracker", icon: <ListTodo size={20} />, label: "Tracker" },
+    { href: "/dashboard", icon: <LayoutDashboard size={20} />, label: "Dashboard" },
     { href: "/saved-jobs", icon: <Bookmark size={20} />, label: "Saved" },
     { href: "/profile", icon: <FileText size={20} />, label: "Profile" },
   ];
@@ -188,9 +188,9 @@ export default function Sidebar() {
               <div className="mb-5 p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs">
                 <div className="flex items-center gap-1.5 font-extrabold uppercase tracking-wide text-[10px] text-emerald-700 mb-0.5">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                  10-Day Free Pass Active
+                  Free Platform Access
                 </div>
-                <p className="text-[11px] font-medium text-emerald-600">All AI match scoring and limits unlocked.</p>
+                <p className="text-[11px] font-medium text-emerald-600">All job search tools and AI match scoring unlocked.</p>
               </div>
 
               {/* Navigation Links */}
@@ -216,14 +216,6 @@ export default function Sidebar() {
 
                 <div className="h-[1px] bg-slate-100 my-2" />
 
-                <Link
-                  href="/pricing"
-                  onClick={() => setMobileOpen(false)}
-                  className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100"
-                >
-                  <CreditCard size={18} />
-                  <span>Pricing & Plans</span>
-                </Link>
                 <Link
                   href="/terms"
                   onClick={() => setMobileOpen(false)}

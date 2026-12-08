@@ -41,12 +41,7 @@ export default function JobCard({ job, matchScore, showScore = true, isInitially
         window.open(safeUrl, "_blank");
       }
     } catch (e: any) {
-      if (e.message.includes("Daily application limit reached")) {
-        alert(e.message);
-        window.location.href = "/pricing";
-      } else {
-        alert("Application failed: " + e.message);
-      }
+      alert(e.message || "Application failed");
     } finally {
       setApplying(false);
     }
